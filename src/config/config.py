@@ -35,15 +35,15 @@ class LoggerConfig:
     FILE_LOGGER_MODE = os.getenv("FILE_LOGGER_MODE", "w")[0]  # a=append, w=write
 
 
-class ParserConfig:
+class PipelineConfig:
     # A list of strings in the format `2025-02`, reference to get_year_month_key() in `file_util.py`.
     # Empty means all allowed.
     ALLOWED_YEAR_MONTH: list[str] = ["2026-03"]
 
     @staticmethod
     def is_allowed_year_month(year_month) -> bool:
-        return not ParserConfig.ALLOWED_YEAR_MONTH \
-            or year_month in ParserConfig.ALLOWED_YEAR_MONTH
+        return not PipelineConfig.ALLOWED_YEAR_MONTH \
+            or year_month in PipelineConfig.ALLOWED_YEAR_MONTH
 
 
 if __name__ == "__main__":

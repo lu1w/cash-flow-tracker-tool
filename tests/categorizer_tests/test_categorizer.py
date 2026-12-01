@@ -32,7 +32,8 @@ def test__map_standardized_to_categorized_file_path(
 def test_process_all_standardized_files(
         categorizer: Categorizer,
         test_account,
-        data_file__standardized_data_no_category_csv: Path):
+        data_file__standardized_data_no_category_csv: Path,
+):
     categorizer.process_all_standardized_files(accounts=(test_account,))
 
     # Validate result
@@ -43,8 +44,8 @@ def test_process_all_standardized_files(
     assert len(input_df) == len(output_df)
 
     categorized_rows = output_df[output_df[Column.CATEGORY].notna()
-                                 & (output_df[Column.CATEGORY] != "Unknown")]
+                                 & (output_df[Column.CATEGORY] != "Unknown")
+                                 & (output_df[Column.CATEGORY_BY_CATEGORIZER] != "")
+                                 & (output_df[Column.CATEGORIZER_CONFIDENCE] > 0)]
     # TODO(PL29): remove resolver, and assert on the category under the categorizer column
     assert not categorized_rows.empty
-    # assert (categorized_rows[Column.CATEGORY_RESOLVER.value] == CategoryResolver.EMBEDDING).all(
-    # ), "Some categorized rows do not have the resolver marked as CategoryResolver.EMBEDDING"

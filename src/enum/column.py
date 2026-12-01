@@ -18,9 +18,14 @@ class Column(StrEnum):
 
     # Category columns
     CATEGORY = "Category"
-    CATEGORY_CONFIDENCE = "Category Confidence"
-    CATEGORY_RESOLVER = "Category Resolver"
+    CATEGORY_BY_RULES = "Category (Rules)"
+    CATEGORY_BY_CATEGORIZER = "Category (Categorizer)"
+    CATEGORIZER_CONFIDENCE = "Categorizer Confidence"
+    CATEGORY_BY_HUMAN = "Category (Manual)"
     CATEGORY_RAW = "Raw Category"  # Category from the report files without changes
+
+    # deprecated fields
+    CATEGORY_RESOLVER = "Category Resolver"  # deprecated
 
     # Monetary columns
     CURRENCY = "Currency"

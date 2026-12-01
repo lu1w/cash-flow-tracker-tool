@@ -40,3 +40,27 @@ def get_year_month_key(year: str | int, month: str | int) -> str:
         raise ValueError(f"Invalid year_month_key {year_month_key}")
 
     return year_month_key
+
+
+def get_year_month_key_from_file(filename: str | Path) -> str | None:
+    from re import search
+    pattern = r"(?<!\d)(\d{4}-\d{2})(?!\d)"
+    match = search(pattern, str(filename))
+    return match.group(1) if match else None
+
+
+def is_file_ignored(file: str | Path) -> bool:
+    """Returns true if file should be ignored in the processing pipeline, e.g. start with an underscore."""
+    from re import match
+    if isinstance(file, Path):
+        file = file.name
+    return match(r"^_.*", file) is not None
+
+
+if __name__ == "__main__":
+    assert get_year_month_key_from_file("myaccount(2026-01)") == "2026-01"
+    assert get_year_month_key_from_file("2026-01") == "2026-01"
+    assert get_year_month_key_from_file("2026-01.txt") == "2026-01"
+    assert get_year_month_key_from_file("ACCOUNT_123(2026-01).csv") == "2026-01"
+    assert get_year_month_key_from_file("12026-01") is None
+    assert get_year_month_key_from_file("202601") is None

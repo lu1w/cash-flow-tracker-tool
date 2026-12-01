@@ -9,7 +9,7 @@ from collections import defaultdict
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
-from src.config.config import FileConfig
+from src.config.config import FileConfig, PipelineConfig
 from src.enum.column import Column
 from src.utils.logger import logger
 

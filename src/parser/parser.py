@@ -8,7 +8,7 @@ from typing import Dict, List, Generic, override
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
-from src.config.config import ParserConfig
+from src.config.config import PipelineConfig
 from src.parse_strategy.parse_strategy_base import PreparseStrategyBase, ParseStrategyBase, InputEntryModelT
 from src.models.transaction_entry_model import TransactionEntryModel
 from src.utils.filename_util import get_year_month_key
@@ -35,12 +35,7 @@ class Preparser(Generic[InputEntryModelT]):
             logger.info(f"Writing {len(entries)} entries to {preparsed_file}")
 
             # Write the output; in preparser, we simply write each entry as is in CSV
-            headers = list(entries[0].model_dump(by_alias=True).keys())
-            write_csv(preparsed_file, entries, headers)
-
-            # # If using Dataframe:
-            # df.to_csv(self.parse_strategy.ensure_output_file_path(year_month),
-            #           index=False, encoding="utf-8", mode="w")
+            write_csv(preparsed_file, entries)
 
             logger.info(f"Successfully preparsed file `{file_path}` to {preparsed_file}")
         except Exception as e:
@@ -89,27 +84,21 @@ class Parser(Preparser, Generic[InputEntryModelT]):
             monthly_cashflows: Dict[str, list[TransactionEntryModel]] = {}
             for entry in parsed_data_entries:
                 year_month_key = get_year_month_key(entry.date.year, entry.date.month)
+                if not PipelineConfig.is_allowed_year_month(year_month_key):
+                    continue
+
                 if year_month_key in monthly_cashflows:
                     monthly_cashflows[year_month_key].append(entry)
                 else:
                     monthly_cashflows[year_month_key] = [entry]
 
             # Write data to monthly files
-            fieldnames = [
-                # potentialy cleaner version: model_json_schema()['properties'] extracts the aliases automatically
-                # fieldnames = list(UserProfile.model_json_schema(by_alias=True)["properties"].keys())
-                field.alias or name
-                for name, field in TransactionEntryModel.model_fields.items()
-            ]
             for year_month, entries in monthly_cashflows.items():
-                if not ParserConfig.is_allowed_year_month(year_month):
-                    continue
-
                 monthly_file = self.parse_strategy.get_output_file_path(
                     f"{self.parse_strategy.account.name}({year_month}).csv")
                 logger.info(f"Writing {len(entries)} entries to {monthly_file}")
 
-                write_csv(monthly_file, entries, fieldnames)
+                write_csv(monthly_file, entries)
 
             logger.info(f"Successfully generated monthly reports from file `{file_path}`")
         except Exception as e:

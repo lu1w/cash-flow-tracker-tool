@@ -12,7 +12,7 @@ Keep stages separate. Do not fold categorizing into parsing.
 4. **Combine** (`src/combiner/combiner.py` `merge_by_month`): one monthly file across accounts in `.data/output/monthly/`.
 5. **Analyze** (`src/analyzer/`): reads monthly files and charts with matplotlib. Yearly files are optional; the analyzer can aggregate on the fly.
 
-`src/main.py` is the entry point. It currently `exit()`s after parsing, so categorizer and combiner do not run unless that call is removed. `ParserConfig.ALLOWED_YEAR_MONTH` in `src/config/config.py` filters which `yyyy-mm` keys are processed. An empty list means all months.
+`src/main.py` is the entry point. It currently `exit()`s after parsing, so categorizer and combiner do not run unless that call is removed. `PipelineConfig.ALLOWED_YEAR_MONTH` in `src/config/config.py` filters which `yyyy-mm` keys are processed. An empty list means all months.
 
 Active accounts: `ALL_ACTIVE_ACCOUNTS` in `src/enum/account.py` (Alipay, WeChat, HSBC HKD).
 
@@ -23,8 +23,8 @@ Active accounts: `ALL_ACTIVE_ACCOUNTS` in `src/enum/account.py` (Alipay, WeChat,
 | `src/parse_strategy/` | One strategy class per platform. New platforms subclass the base and implement `load_data` / `parse_entry`. |
 | `src/parse_strategy/*_v1.py` | Older parsers. Prefer the non-`_v1` modules. Do not extend v1 unless the task is explicitly about them. |
 | `src/models/` | Pydantic input models and `TransactionEntryModel`. New row fields belong on the model, with a `Column` alias. |
-| `src/enum/` | `Column`, `Account`, `Category` / `CategoryInflow` / `CategoryOutflow`, `CategoryResolver`, `Currency`, `CashflowDirection`. |
-| `src/cleanser/` | Marks human-edited categories as `category_resolver = manual`. |
+| `src/enum/` | `Column`, `Account`, `Category` / `CategoryInflow` / `CategoryOutflow`, `Currency`, `CashflowDirection`. |
+| `src/cleanser/` | Marks human-edited categories as `category_resolver = manual`. (This will be updated soon) |
 | `src/config/config.py` | Env-backed paths and parser month filter. Loaded via `python-dotenv`. |
 | `tests/` | Pytest. `conftest.py` loads `.env.test` before any production import. |
 
@@ -35,7 +35,7 @@ Directory names for data come from `FileConfig` and can be overridden with env v
 - `.data/`, `.env`, and `*.priv*` are gitignored. They hold real transactions and keys. Do not commit them, print full rows into logs or commits, or copy private paths into tracked files.
 - Tests read `tests/.test_data/` via `.env.test`. Write test output to a temp dir (`tmp_path` / monkeypatched `FileConfig`), not into fixture inputs.
 - Fixture names: `data_file__<dir>_<file>` for paths, `data_models__<same suffix>` for pydantic rows. See `tests/README.md`.
-- A row with `CategoryResolver.MANUAL` is human-owned. Later automatic steps must not overwrite its category. New automatic assignments use `RULES` or `EMBEDDING`, and set `category_confidence`.
+- A row with `category_by_human` ("Category (Manual)") is human-owned. Later automatic steps must not overwrite its category.
 - `Absolute Amount` and `Net Amount` share the same absolute value. `Net Amount` carries the sign. Aggregated rows (`Is Aggregated`) and refunded originals (`Refunded`) are excluded from spend analysis.
 
 ## Models and columns
