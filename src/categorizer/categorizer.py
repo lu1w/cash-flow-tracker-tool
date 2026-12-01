@@ -16,6 +16,8 @@ from src.enum.column import Column
 from src.config.config import FileConfig
 from src.utils.filename_util import map_file_path
 from src.utils.logger import logger, debug_log
+from src.utils.file_io_util import read_csv, write_csv
+from src.models.transaction_entry_model import TransactionEntryModel
 
 
 EMBEDDING_THRESHOLD: Final = 0.50
@@ -59,36 +61,111 @@ class Categorizer():
 
         return reference_df, embeddings
 
+    # def _apply_embeddings(
+    #     self,
+    #     df: pd.DataFrame,
+    #     reference_df: pd.DataFrame,
+    #     reference_embeddings: np.ndarray | Tensor,
+    # ) -> pd.DataFrame:
+    #     """
+    #     For uncategorized rows, find the most similar reference entry.
+    #     If similarity >= threshold, assign its category.
+    #     """
+    #     logger.info("Resolve category based on cosine similarties...")
+
+    #     def get_uncategorized_mask(df: pd.DataFrame) -> pd.Series:
+    #         return (
+    #             (df[Column.CATEGORY.value] == "Unknown")
+    #             # the following two cases should not happen, just for extra safety
+    #             | (df[Column.CATEGORY.value] == "")
+    #             | df[Column.CATEGORY.value].isna()
+    #         )
+
+    #     df = df.copy()
+    #     uncategorized_mask: pd.Series[bool] = get_uncategorized_mask(df)
+    #     uncategorized: pd.DataFrame = df[uncategorized_mask]
+
+    #     if uncategorized.empty:
+    #         logger.info("All rows categorized, no need to apply embedding")
+    #         return df
+
+    #     uncategorized_row_descriptions: list[str] = uncategorized[Column.DESCRIPTION.value].tolist()
+    #     uncategorized_description_embeddings = self.model.encode(
+    #         uncategorized_row_descriptions,
+    #         show_progress_bar=False,
+    #     )
+
+    #     # Compute the cosine similarity between each uncategorized entry and
+    #     # all reference entries to resolve the category.
+    #     # Given:
+    #     # - uncategorized_description_embeddings has n elements,
+    #     # - reference_embeddings has m elements,
+    #     # Then:
+    #     # - similarities has dimension: n (rows) * m (columns)
+    #     similarities: Tensor = self.model.similarity(uncategorized_description_embeddings, reference_embeddings)
+
+    #     best_scores: Tensor  # highest similarities for each row
+    #     best_indices: Tensor  # indices of the reference document for the highest similarity
+    #     best_scores, best_indices = similarities.max(axis=1)
+
+    #     for i, (original_idx, _) in enumerate(uncategorized.iterrows()):
+    #         score: Tensor = best_scores[i]
+    #         if score >= EMBEDDING_THRESHOLD:
+    #             df.at[original_idx, Column.CATEGORY] = reference_df.iloc[best_indices[i].item()][Column.CATEGORY]
+    #             # df.at[original_idx, Column.CATEGORY_CONFIDENCE] = round(float(score), 4)
+    #             # df.at[original_idx, Column.CATEGORY_RESOLVER] = CategoryResolver.EMBEDDING
+
+    #     total = len(df)
+    #     logger.info(f"Categorized before embedding: {total - uncategorized_mask.sum()}/{total}\n" +
+    #                 f"Categorized after embeddings: {(~get_uncategorized_mask(df)).sum()}/{total}")
+
+    #     return df
+
     def _apply_embeddings(
         self,
-        df: pd.DataFrame,
+        entries: list[TransactionEntryModel],
         reference_df: pd.DataFrame,
         reference_embeddings: np.ndarray | Tensor,
-    ) -> pd.DataFrame:
+    ) -> list[TransactionEntryModel]:
         """
         For uncategorized rows, find the most similar reference entry.
         If similarity >= threshold, assign its category.
         """
         logger.info("Resolve category based on cosine similarties...")
 
-        def get_uncategorized_mask(df: pd.DataFrame) -> pd.Series:
-            return (
-                (df[Column.CATEGORY.value] == "Unknown")
-                # the following two cases should not happen, just for extra safety
-                | (df[Column.CATEGORY.value] == "")
-                | df[Column.CATEGORY.value].isna()
-            )
+        # def get_uncategorized_mask(df: pd.DataFrame) -> pd.Series:
+        #     return (
+        #         (df[Column.CATEGORY.value] == "Unknown")
+        #         # the following two cases should not happen, just for extra safety
+        #         | (df[Column.CATEGORY.value] == "")
+        #         | df[Column.CATEGORY.value].isna()
+        #     )
 
-        df = df.copy()
-        uncategorized_mask: pd.Series[bool] = get_uncategorized_mask(df)
-        uncategorized: pd.DataFrame = df[uncategorized_mask]
+        def get_uncategorized_entries(entries):
+            return [
+                entry for entry in entries
+                if (not entry.category)
+                or (entry.category in (CategoryInflow.UNKNOWN, CategoryOutflow.UNKNOWN))
+            ]
 
-        if uncategorized.empty:
+        # df = df.copy()
+        # uncategorized_mask: pd.Series[bool] = get_uncategorized_mask(df)
+        # uncategorized: pd.DataFrame = df[uncategorized_mask]
+        uncategorized_entries = get_uncategorized_entries(entries)
+
+        if len(uncategorized_entries) == 0:
             logger.info("All rows categorized, no need to apply embedding")
-            return df
+            return entries
 
+        # uncategorized_row_descriptions: list[str] = uncategorized[Column.DESCRIPTION.value].tolist()
+        # uncategorized_description_embeddings = self.model.encode(
+        #     uncategorized_row_descriptions,
+        #     show_progress_bar=False,
+        # )
+
+        uncategorized_entries_descriptions = [entry.description for entry in uncategorized_entries]
         uncategorized_description_embeddings = self.model.encode(
-            uncategorized[Column.DESCRIPTION.value].tolist(),
+            uncategorized_entries_descriptions,
             show_progress_bar=False,
         )
 
@@ -105,27 +182,60 @@ class Categorizer():
         best_indices: Tensor  # indices of the reference document for the highest similarity
         best_scores, best_indices = similarities.max(axis=1)
 
-        for i, (original_idx, _) in enumerate(uncategorized.iterrows()):
+        # for i, (original_idx, _) in enumerate(uncategorized.iterrows()):
+        #     score: Tensor = best_scores[i]
+        #     if score >= EMBEDDING_THRESHOLD:
+        #         df.at[original_idx, Column.CATEGORY] = reference_df.iloc[best_indices[i].item()][Column.CATEGORY]
+        #         # df.at[original_idx, Column.CATEGORY_CONFIDENCE] = round(float(score), 4)
+        #         # df.at[original_idx, Column.CATEGORY_RESOLVER] = CategoryResolver.EMBEDDING
+
+        for i, record in enumerate(uncategorized_entries):
             score: Tensor = best_scores[i]
             if score >= EMBEDDING_THRESHOLD:
-                df.at[original_idx, Column.CATEGORY] = reference_df.iloc[best_indices[i].item()][Column.CATEGORY]
-                # df.at[original_idx, Column.CATEGORY_CONFIDENCE] = round(float(score), 4)
-                # df.at[original_idx, Column.CATEGORY_RESOLVER] = CategoryResolver.EMBEDDING
+                best_idx = int(best_indices[i].item())
+                record.category = reference_df.iloc[best_idx][Column.CATEGORY]
 
-        total = len(df)
-        logger.info(f"Categorized before embedding: {total - uncategorized_mask.sum()}/{total}\n" +
-                    f"Categorized after embeddings: {(~get_uncategorized_mask(df)).sum()}/{total}")
+        total = len(entries)
+        # logger.info(f"Categorized before embedding: {total - uncategorized_mask.sum()}/{total}\n" +
+        # f"Categorized after embeddings: {(~get_uncategorized_mask(df)).sum()}/{total}")
+        logger.info(f"Categorized before embedding: {total - len(uncategorized_entries)}/{total}\n" +
+                    f"Categorized after embeddings: {len(get_uncategorized_entries(entries))}/{total}")
 
-        return df
+        return entries  # maybe don't need to return, since we're mutating it
 
-    def _map_standardized_file_to_categorized_file(self, standardized_file: Path) -> Path:
+    def _map_standardized_to_categorized_file_path(self, standardized_file: Path) -> Path:
         categorized_file = map_file_path(
             standardized_file,
             FileConfig.STANDARDIZED_DATA_DIR,
             FileConfig.CATEGORIZED_DATA_DIR)
         return categorized_file
 
-    def _categorize_file(self, file_path: Path | str, ref_df: pd.DataFrame, ref_embeddings: np.ndarray) -> pd.DataFrame:
+    # def _categorize_file(self, file_path: Path | str, ref_df: pd.DataFrame, ref_embeddings: np.ndarray) -> pd.DataFrame:
+    #     """
+    #     Reads reference data, and matches the description of uncategorized entries to the
+    #     reference data based on embedding similarity to categorize the uncategorized entries.
+
+    #     :param file_path: Path to the standardized data CSV file to be categorized. E.g. .data/standardized/.alipay/ALIPAY(202602).csv
+    #     """
+    #     if isinstance(file_path, str):
+    #         file_path = Path(file_path)
+
+    #     if isinstance(file_path, Path):
+    #         # NOTE: We need keep_default_na to false, since nan is considered a float,
+    #         # leading to error with assigning str typed category
+    #         df: pd.DataFrame = pd.read_csv(file_path, keep_default_na=False)
+    #     else:
+    #         raise TypeError(f"Input must be one of these types: str, Path. Actual: {type(file_path)}")
+
+    #     # Categorize based on embedding similarity based on labeled data
+    #     logger.info(f"Applying embedding similarity to {file_path}...")
+    #     df = self._apply_embeddings(df, ref_df, ref_embeddings)
+
+    #     return df
+
+    def _categorize_file(
+            self, file_path: Path | str, ref_df: pd.DataFrame, ref_embeddings: np.ndarray
+    ) -> list[TransactionEntryModel]:
         """
         Reads reference data, and matches the description of uncategorized entries to the
         reference data based on embedding similarity to categorize the uncategorized entries.
@@ -138,40 +248,43 @@ class Categorizer():
         if isinstance(file_path, Path):
             # NOTE: We need keep_default_na to false, since nan is considered a float,
             # leading to error with assigning str typed category
-            df: pd.DataFrame = pd.read_csv(file_path, keep_default_na=False)
+            entries: list[TransactionEntryModel] = read_csv(file_path, TransactionEntryModel)
         else:
             raise TypeError(f"Input must be one of these types: str, Path. Actual: {type(file_path)}")
 
         # Categorize based on embedding similarity based on labeled data
         logger.info(f"Applying embedding similarity to {file_path}...")
+        self._apply_embeddings(entries, ref_df, ref_embeddings)
 
-        df = self._apply_embeddings(df, ref_df, ref_embeddings)
-
-        return df
+        return entries
 
     def process_all_standardized_files(
         self,
         standardized_file_dir: str = FileConfig.STANDARDIZED_DATA_DIR,
         accounts: Iterable[Account] = ALL_ACTIVE_ACCOUNTS,
-        skip_categorization_if_missing_reference: bool = False
     ) -> None:
         for account in accounts:
             reference = self._build_category_reference_index(account.dir_name)
 
-            if not reference and skip_categorization_if_missing_reference:
-                logger.warning(f"No reference for account {account}, skipping categorization.")
-                continue
+            if reference is None:
+                logger.warning(
+                    f"No reference for account {account}, skipping categorization, simply copy files to categorized directory.")
 
             # TODO(CG3): save the reference embeddings to a file so that we don't have to re-encode every time
 
             standardized_dir = Path(standardized_file_dir) / account.dir_name
             standardized_file_paths = standardized_dir.rglob("*.csv")
             for standardized_file_path in standardized_file_paths:
-                df = self._categorize_file(standardized_file_path, reference[0], reference[1]) \
-                    if reference \
-                    else pd.read_csv(standardized_file_path, keep_default_na=False)
+                # Generate the data for categorized-file
+                if reference:
+                    reference_df, reference_embeddings = reference
+                    entries = (self._categorize_file(standardized_file_path, reference_df, reference_embeddings))
+                else:
+                    # df = pd.read_csv(standardized_file_path, keep_default_na=False)
+                    entries = read_csv(standardized_file_path, TransactionEntryModel)
 
                 # Write categorized result to file
-                categorized_file_path = self._map_standardized_file_to_categorized_file(standardized_file_path)
-                categorized_file_path.parent.mkdir(parents=True, exist_ok=True)
-                df.to_csv(categorized_file_path, index=False, encoding="utf-8", mode="w")
+                categorized_file_path = self._map_standardized_to_categorized_file_path(standardized_file_path)
+                # categorized_file_path.parent.mkdir(parents=True, exist_ok=True)
+                # df.to_csv(categorized_file_path, index=False, encoding="utf-8", mode="w")
+                write_csv(categorized_file_path, entries)

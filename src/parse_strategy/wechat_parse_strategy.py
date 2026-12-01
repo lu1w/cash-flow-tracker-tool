@@ -30,9 +30,9 @@ class WechatPreparseStrategy(PreparseStrategyBase[WechatInputEntryModel]):
 
     @override
     @classmethod
-    def ensure_output_file_path(cls, filename: str) -> Path:
+    def get_output_file_path(cls, filename: str) -> Path:
         output_dir_path = Path(f"{FileConfig.INPUT_DATA_DIR}/{cls.account.dir_name}")
-        output_dir_path.mkdir(parents=True, exist_ok=True)
+        # output_dir_path.mkdir(parents=True, exist_ok=True)
         return output_dir_path / filename
 
     @override

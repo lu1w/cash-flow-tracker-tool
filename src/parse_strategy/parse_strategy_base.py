@@ -24,7 +24,7 @@ InputEntryModelT = TypeVar("InputEntryModelT", AlipayInputEntryModel, WechatInpu
 
 class PreparseStrategyBase(ABC, Generic[InputEntryModelT]):
     """Abstract class that will be inherit by preparse strategies.
-    The child class need to at least implement `load_data()` and `ensure_output_file_path()`.
+    The child class need to at least implement `load_data()` and `get_output_file_path()`.
     """
 
     # to be replaced
@@ -49,7 +49,7 @@ class PreparseStrategyBase(ABC, Generic[InputEntryModelT]):
 
     @classmethod
     @abstractmethod
-    def ensure_output_file_path(cls, filename: str) -> Path:
+    def get_output_file_path(cls, filename: str) -> Path:
         pass
 
 
@@ -106,9 +106,9 @@ class ParseStrategyBase(PreparseStrategyBase[InputEntryModelT], Generic[InputEnt
 
     @override
     @classmethod
-    def ensure_output_file_path(cls, filename: str) -> Path:
+    def get_output_file_path(cls, filename: str) -> Path:  # TODO(this): update to get_output_file_path
         standardized_dir_path = Path(f"{FileConfig.STANDARDIZED_DATA_DIR}/{cls.account.dir_name}")
-        standardized_dir_path.mkdir(parents=True, exist_ok=True)
+        # standardized_dir_path.mkdir(parents=True, exist_ok=True) # file_io_utils handles directory creation
         # .data/standardized/.wechat/WECHAT(202602).csv
         return standardized_dir_path / filename
 

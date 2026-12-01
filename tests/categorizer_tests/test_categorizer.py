@@ -20,11 +20,11 @@ def categorizer() -> Categorizer:
 
 
 @pytest.mark.unit
-def test__map_standardized_file_to_categorized_file(
+def test__map_standardized_to_categorized_file_path(
     categorizer: Categorizer,
     data_file__standardized_data_no_category_csv: Path
 ):
-    result = categorizer._map_standardized_file_to_categorized_file(data_file__standardized_data_no_category_csv)
+    result = categorizer._map_standardized_to_categorized_file_path(data_file__standardized_data_no_category_csv)
     assert str(result).endswith(data_file__standardized_data_no_category_csv.name)
 
 
@@ -37,7 +37,7 @@ def test_process_all_standardized_files(
 
     # Validate result
     input_df = pd.read_csv(data_file__standardized_data_no_category_csv)
-    output_df = pd.read_csv(categorizer._map_standardized_file_to_categorized_file(
+    output_df = pd.read_csv(categorizer._map_standardized_to_categorized_file_path(
         data_file__standardized_data_no_category_csv))
 
     assert len(input_df) == len(output_df)

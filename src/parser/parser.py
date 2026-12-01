@@ -1,6 +1,5 @@
 import sys
 import os
-import csv
 from pathlib import Path
 import pandas as pd
 from pandas import DataFrame, Series
@@ -13,6 +12,7 @@ from src.config.config import ParserConfig
 from src.parse_strategy.parse_strategy_base import PreparseStrategyBase, ParseStrategyBase, InputEntryModelT
 from src.models.transaction_entry_model import TransactionEntryModel
 from src.utils.filename_util import get_year_month_key
+from src.utils.file_io_util import write_csv
 from src.utils.logger import logger, debug_log
 from src.enum.column import Column
 
@@ -31,16 +31,12 @@ class Preparser(Generic[InputEntryModelT]):
             logger.info(f"Data loaded, start preparsing file `{file_path}`")
 
             # Ensure the output file exists
-            preparsed_file = self.parse_strategy.ensure_output_file_path(f"{file_path.stem}.csv")
+            preparsed_file = self.parse_strategy.get_output_file_path(f"{file_path.stem}.csv")
             logger.info(f"Writing {len(entries)} entries to {preparsed_file}")
 
             # Write the output; in preparser, we simply write each entry as is in CSV
             headers = list(entries[0].model_dump(by_alias=True).keys())
-            with open(preparsed_file, mode="w", newline="", encoding="utf-8") as file:
-                writer = csv.DictWriter(file, fieldnames=headers)
-                writer.writeheader()
-                for entry in entries:
-                    writer.writerow(entry.model_dump(by_alias=True))
+            write_csv(preparsed_file, entries, headers)
 
             # # If using Dataframe:
             # df.to_csv(self.parse_strategy.ensure_output_file_path(year_month),
@@ -109,20 +105,11 @@ class Parser(Preparser, Generic[InputEntryModelT]):
                 if not ParserConfig.is_allowed_year_month(year_month):
                     continue
 
-                monthly_file = self.parse_strategy.ensure_output_file_path(
+                monthly_file = self.parse_strategy.get_output_file_path(
                     f"{self.parse_strategy.account.name}({year_month}).csv")
                 logger.info(f"Writing {len(entries)} entries to {monthly_file}")
 
-                with open(monthly_file, mode="w", newline="", encoding="utf-8") as file:
-                    writer = csv.DictWriter(file, fieldnames=fieldnames)
-
-                    # Write the header row (id, name, price, is_available)
-                    writer.writeheader()
-
-                    # Write the rows
-                    for entry in entries:
-                        # .model_dump() converts the Pydantic object into a clean Python dict
-                        writer.writerow(entry.model_dump(by_alias=True))
+                write_csv(monthly_file, entries, fieldnames)
 
             logger.info(f"Successfully generated monthly reports from file `{file_path}`")
         except Exception as e:
