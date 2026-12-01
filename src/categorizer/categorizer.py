@@ -2,31 +2,23 @@ import sys
 from pathlib import Path
 from typing import Final, Iterable
 import numpy as np
-import pandas as pd
 from sentence_transformers import SentenceTransformer
-from pydantic import BaseModel
 from torch import Tensor
 
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.enum.account import Account, ALL_ACTIVE_ACCOUNTS
-from src.enum.category import Category, CategoryInflow, CategoryOutflow
+from src.enum.category import CategoryInflow, CategoryOutflow
 # from src.enum.category_resolver import CategoryResolver
-from src.enum.column import Column
 from src.config.config import FileConfig
 from src.utils.filename_util import map_file_path
 from src.utils.logger import logger, debug_log
 from src.utils.file_io_util import read_csv, write_csv
+from src.models.category_reference_entry_model import CategoryReferenceEntryModel
 from src.models.transaction_entry_model import TransactionEntryModel
 
 
 EMBEDDING_THRESHOLD: Final = 0.50
-
-
-class ReferenceEntry(BaseModel):
-    # TODO: utilize pydantic library to create a typed model for reference_csv entries
-    description: str
-    category: Category
 
 
 class Categorizer():
@@ -41,7 +33,8 @@ class Categorizer():
             # tokenizer_kwargs={"padding_side": "left"},
         )
 
-    def _build_category_reference_index(self, account_dir_name: str) -> tuple[pd.DataFrame, np.ndarray] | None:
+    def _build_category_reference_index(
+            self, account_dir_name: str) -> tuple[list[CategoryReferenceEntryModel], np.ndarray] | None:
         """
         Load a labeled reference set in a CSV and encode it.
         The reference CSV must have columns: Description, Category
@@ -55,11 +48,21 @@ class Categorizer():
 
         # Build reference
         logger.info(f"Building reference index from {len(reference_files)} files in {reference_data_dir}")
-        reference_df = pd.concat([pd.read_csv(file) for file in reference_files], ignore_index=True)
-        descriptions = reference_df[Column.DESCRIPTION.value].tolist()
+        reference_entries = [
+            entry
+            for file in reference_files
+            for entry in read_csv(file, CategoryReferenceEntryModel)
+        ]
+        # NOTE: `Unknown` reference rows are intentionally kept for now. Since `Unknown` means manual input is needed,
+        # and this information should be identified by the categorizer.
+        # If later it makes more sense to filter them out, drop entries whose category equals `CategoryInflow.UNKNOWN.value`
+        # or `CategoryOutflow.UNKNOWN.value` from the comprehension above before encoding. That shrinks the reference index:
+        # rows whose best match was an `Unknown` row may then match the next-best labeled row (or stay `Unknown` if it falls
+        # below the threshold). Rows whose best match is not `Unknown` are unaffected.
+        descriptions = [entry.description for entry in reference_entries]
         embeddings: np.ndarray = self.model.encode(descriptions, show_progress_bar=False)
 
-        return reference_df, embeddings
+        return reference_entries, embeddings
 
     # def _apply_embeddings(
     #     self,
@@ -124,7 +127,7 @@ class Categorizer():
     def _apply_embeddings(
         self,
         entries: list[TransactionEntryModel],
-        reference_df: pd.DataFrame,
+        reference_entries: list[CategoryReferenceEntryModel],
         reference_embeddings: np.ndarray | Tensor,
     ) -> list[TransactionEntryModel]:
         """
@@ -145,7 +148,7 @@ class Categorizer():
             return [
                 entry for entry in entries
                 if (not entry.category)
-                or (entry.category in (CategoryInflow.UNKNOWN, CategoryOutflow.UNKNOWN))
+                or (entry.category.lower() in (CategoryInflow.UNKNOWN, CategoryOutflow.UNKNOWN))
             ]
 
         # df = df.copy()
@@ -193,7 +196,7 @@ class Categorizer():
             score: Tensor = best_scores[i]
             if score >= EMBEDDING_THRESHOLD:
                 best_idx = int(best_indices[i].item())
-                record.category = reference_df.iloc[best_idx][Column.CATEGORY]
+                record.category = reference_entries[best_idx].category
 
         total = len(entries)
         # logger.info(f"Categorized before embedding: {total - uncategorized_mask.sum()}/{total}\n" +
@@ -234,7 +237,7 @@ class Categorizer():
     #     return df
 
     def _categorize_file(
-            self, file_path: Path | str, ref_df: pd.DataFrame, ref_embeddings: np.ndarray
+            self, file_path: Path | str, ref_entries: list[CategoryReferenceEntryModel], ref_embeddings: np.ndarray
     ) -> list[TransactionEntryModel]:
         """
         Reads reference data, and matches the description of uncategorized entries to the
@@ -254,7 +257,7 @@ class Categorizer():
 
         # Categorize based on embedding similarity based on labeled data
         logger.info(f"Applying embedding similarity to {file_path}...")
-        self._apply_embeddings(entries, ref_df, ref_embeddings)
+        self._apply_embeddings(entries, ref_entries, ref_embeddings)
 
         return entries
 
@@ -277,8 +280,8 @@ class Categorizer():
             for standardized_file_path in standardized_file_paths:
                 # Generate the data for categorized-file
                 if reference:
-                    reference_df, reference_embeddings = reference
-                    entries = (self._categorize_file(standardized_file_path, reference_df, reference_embeddings))
+                    reference_entries, reference_embeddings = reference
+                    entries = (self._categorize_file(standardized_file_path, reference_entries, reference_embeddings))
                 else:
                     # df = pd.read_csv(standardized_file_path, keep_default_na=False)
                     entries = read_csv(standardized_file_path, TransactionEntryModel)

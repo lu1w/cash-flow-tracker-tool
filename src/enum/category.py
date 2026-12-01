@@ -62,3 +62,4 @@ if __name__ == "__main__":
     assert CategoryOutflow.ENTERTAINMENT.name == "ENTERTAINMENT"
     assert CategoryOutflow.CLOTHING_AND_ACCESSORIES.name == "CLOTHING_AND_ACCESSORIES"
     assert CategoryOutflow.GOVERNMENT_SERVICE.value == "Government Service"
+    assert CategoryOutflow.PERSONAL_GROWTH.value == "Personal Growth"
