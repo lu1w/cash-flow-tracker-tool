@@ -17,7 +17,6 @@ class TransactionEntryModel(BaseModel):
 
     # Category columns
     category: Annotated[CategoryInflow | CategoryOutflow, Field(alias="Category")]
-    # TODO(PL29): remove resolver
     category_by_rules: Annotated[CategoryInflow | CategoryOutflow | None, Field(alias="Category (Rules)")] = None
     category_by_categorizer: Annotated[CategoryInflow | CategoryOutflow |
                                        None, Field(alias="Category (Categorizer)")] = None

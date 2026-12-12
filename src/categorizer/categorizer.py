@@ -34,7 +34,9 @@ class Categorizer():
         )
 
     def _build_category_reference_index(
-            self, account_dir_name: str) -> tuple[list[CategoryReferenceEntryModel], np.ndarray] | None:
+        self,
+        account_dir_name: str,
+    ) -> tuple[list[CategoryReferenceEntryModel], np.ndarray] | None:
         """
         Load a labeled reference set in a CSV and encode it.
         The reference CSV must have columns: Description, Category
@@ -49,16 +51,16 @@ class Categorizer():
         # Build reference
         logger.info(f"Building reference index from {len(reference_files)} files in {reference_data_dir}")
         reference_entries = [
+            # NOTE: `Unknown` reference rows are intentionally kept for now. Since `Unknown` means manual input is needed,
+            # and this information should be identified by the categorizer.
+            # If later it makes more sense to filter them out, drop entries whose category equals `CategoryInflow.UNKNOWN.value`
+            # or `CategoryOutflow.UNKNOWN.value` from this list comprehension before encoding. That shrinks the reference index:
+            # rows whose best match was an `Unknown` row may then match the next-best labeled row (or stay `Unknown` if it falls
+            # below the threshold). Rows whose best match is not `Unknown` are unaffected.
             entry
             for file in reference_files
             for entry in read_csv(file, CategoryReferenceEntryModel)
         ]
-        # NOTE: `Unknown` reference rows are intentionally kept for now. Since `Unknown` means manual input is needed,
-        # and this information should be identified by the categorizer.
-        # If later it makes more sense to filter them out, drop entries whose category equals `CategoryInflow.UNKNOWN.value`
-        # or `CategoryOutflow.UNKNOWN.value` from the comprehension above before encoding. That shrinks the reference index:
-        # rows whose best match was an `Unknown` row may then match the next-best labeled row (or stay `Unknown` if it falls
-        # below the threshold). Rows whose best match is not `Unknown` are unaffected.
         descriptions = [entry.description for entry in reference_entries]
         embeddings: np.ndarray = self.model.encode(descriptions, show_progress_bar=False)
 
@@ -153,11 +155,12 @@ class Categorizer():
 
         return entries
 
-    def process_all_standardized_files(
+    def process_standardized_files(
         self,
         standardized_file_dir: str = FileConfig.STANDARDIZED_DATA_DIR,
         accounts: Iterable[Account] = ALL_ACTIVE_ACCOUNTS,
     ) -> None:
+        """Read the standardized files, and categorize all using LLM."""
         for account in accounts:
             reference = self._build_category_reference_index(account.dir_name)
 
@@ -173,7 +176,9 @@ class Categorizer():
                 if is_file_ignored(standardized_file_path) or not PipelineConfig.is_allowed_year_month(
                         get_year_month_key_from_file(standardized_file_path)):
                     continue
-                # Generate the data for categorized-file
+
+                # Generate the data for categorized-file; if no category reference found,
+                # simply copy the standardized-file
                 if reference:
                     reference_entries, reference_embeddings = reference
                     entries = (self._categorize_file(standardized_file_path, reference_entries, reference_embeddings))
@@ -183,6 +188,5 @@ class Categorizer():
 
                 # Write categorized result to file
                 categorized_file_path = self._map_standardized_to_categorized_file_path(standardized_file_path)
-                # categorized_file_path.parent.mkdir(parents=True, exist_ok=True)
                 # df.to_csv(categorized_file_path, index=False, encoding="utf-8", mode="w")
                 write_csv(categorized_file_path, entries)

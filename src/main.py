@@ -40,14 +40,14 @@ def main():
 
     from src.enum.account import Account
     # accounts_for_testing = (Account.ALIPAY,)
-    categorizer.process_all_standardized_files()
+    categorizer.process_standardized_files()
 
     exit()
 
     # 4. Merge entries from accounts
     merge_by_month()
 
-    # 4. Generate yearly file
+    # 4b. Generate yearly file?
 
 
 if __name__ == "__main__":

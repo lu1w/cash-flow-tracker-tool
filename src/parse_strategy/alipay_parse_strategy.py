@@ -32,7 +32,7 @@ class AlipayParseStrategy(ParseStrategyBase[AlipayInputEntryModel]):
     # refund_category = "退款"
 
     num_skip_rows = 23
-    ignored_columns = AlipayInputEntryModel.get_ignored_columns()
+    # ignored_columns = AlipayInputEntryModel.get_ignored_columns()
 
     ALIPAY_CASHFLOW_DIRECTION: Dict[str, CashflowDirection] = {
         "收入": CashflowDirection.INFLOW,

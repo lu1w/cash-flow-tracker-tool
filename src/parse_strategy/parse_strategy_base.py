@@ -108,8 +108,6 @@ class ParseStrategyBase(PreparseStrategyBase[InputEntryModelT], Generic[InputEnt
     @classmethod
     def get_output_file_path(cls, filename: str) -> Path:  # TODO(this): update to get_output_file_path
         standardized_dir_path = Path(f"{FileConfig.STANDARDIZED_DATA_DIR}/{cls.account.dir_name}")
-        # standardized_dir_path.mkdir(parents=True, exist_ok=True) # file_io_utils handles directory creation
-        # .data/standardized/.wechat/WECHAT(202602).csv
         return standardized_dir_path / filename
 
 

@@ -41,16 +41,17 @@ Input models from different accounts.
 
 
 class InputEntryBaseModel(BaseModel):
-    @classmethod
-    def get_ignored_columns(cls) -> Set[str]:
-        """Returns a list of the original Chinese column headers (aliases) that are ignored."""
-        ignored = set()
-        for field_info in cls.model_fields.values():
-            # Check if json_schema_extra exists and has "ignored": True
-            if isinstance(extra := field_info.json_schema_extra, dict) and extra.get(IGNORED_METADATA_KEY) is True:
-                ignored.add(field_info.alias or field_info.default)
-        logger.info(f"Ignored columns for {cls.__name__} is: {ignored}")
-        return ignored
+    # @classmethod
+    # def get_ignored_columns(cls) -> Set[str]:
+    #     """Returns a list of the original Chinese column headers (aliases) that are ignored."""
+    #     ignored = set()
+    #     for field_info in cls.model_fields.values():
+    #         # Check if json_schema_extra exists and has "ignored": True
+    #         if isinstance(extra := field_info.json_schema_extra, dict) and extra.get(IGNORED_METADATA_KEY) is True:
+    #             ignored.add(field_info.alias or field_info.default)
+    #     logger.info(f"Ignored columns for {cls.__name__} is: {ignored}")
+    #     return ignored
+    pass
 
 
 class AlipayInputEntryModel(InputEntryBaseModel):

@@ -17,6 +17,7 @@ def read_csv[T: BaseModel](file_path: Path, model_cls: type[T], encoding="utf-8"
 
 # Using Iterable instead of list to make the input as generic as possible
 def write_csv[T: BaseModel](file_path: Path, entries: Iterable[T]):
+    """Write CSV of `entries` to `file_path`. Create the directory of `file_path` if not yet exists."""
     if not entries:
         return
 

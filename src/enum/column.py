@@ -8,7 +8,8 @@ project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.enum.cashflow_direction import CashflowDirection
 
-# TODO(PL4): utilize pydantic library to create a typed model for each row, instead of using enum to model the columns
+# TODO(PL4): utilize pydantic library to create a typed model for each row, instead of using enum to model the columns;
+# but we can use an enum for storing the string alias of the pydantic model fields
 
 
 # NOTE: need to inherit from `StrEnum` so that Column.X can resolve to Column.X.value directly
@@ -25,6 +26,7 @@ class Column(StrEnum):
     CATEGORY_RAW = "Raw Category"  # Category from the report files without changes
 
     # deprecated fields
+    # TODO(PL29): remove resolver, and assert on the category under the categorizer column
     CATEGORY_RESOLVER = "Category Resolver"  # deprecated
 
     # Monetary columns

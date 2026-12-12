@@ -32,7 +32,6 @@ class WechatPreparseStrategy(PreparseStrategyBase[WechatInputEntryModel]):
     @classmethod
     def get_output_file_path(cls, filename: str) -> Path:
         output_dir_path = Path(f"{FileConfig.INPUT_DATA_DIR}/{cls.account.dir_name}")
-        # output_dir_path.mkdir(parents=True, exist_ok=True)
         return output_dir_path / filename
 
     @override
@@ -63,7 +62,7 @@ class WechatParseStrategy(ParseStrategyBase[WechatInputEntryModel]):
     num_skip_rows = 0
 
     refund_category_keyword = "退款"
-    ignored_columns = WechatInputEntryModel.get_ignored_columns()
+    # ignored_columns = WechatInputEntryModel.get_ignored_columns()
 
     WECHAT_CASHFLOW_DIRECTION_MAPPING: Dict[str, CashflowDirection] = {
         WechatCashflowDirection.INFLOW.value: CashflowDirection.INFLOW,

@@ -29,12 +29,12 @@ def test__map_standardized_to_categorized_file_path(
 
 
 @pytest.mark.integration
-def test_process_all_standardized_files(
+def test_process_standardized_files(
         categorizer: Categorizer,
         test_account,
         data_file__standardized_data_no_category_csv: Path,
 ):
-    categorizer.process_all_standardized_files(accounts=(test_account,))
+    categorizer.process_standardized_files(accounts=(test_account,))
 
     # Validate result
     input_df = pd.read_csv(data_file__standardized_data_no_category_csv)
@@ -47,5 +47,4 @@ def test_process_all_standardized_files(
                                  & (output_df[Column.CATEGORY] != "Unknown")
                                  & (output_df[Column.CATEGORY_BY_CATEGORIZER] != "")
                                  & (output_df[Column.CATEGORIZER_CONFIDENCE] > 0)]
-    # TODO(PL29): remove resolver, and assert on the category under the categorizer column
     assert not categorized_rows.empty
