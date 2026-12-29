@@ -43,22 +43,6 @@ def project_root() -> Path:
     return PROJECT_ROOT
 
 
-@pytest.fixture  # TODO: can remove this
-def temp_input_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    path = tmp_path / "input"
-    path.mkdir()
-    monkeypatch.setenv("INPUT_DATA_DIR", str(path))
-    return path
-
-
-@pytest.fixture  # TODO: can remove this
-def temp_output_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    path = tmp_path / "output"
-    path.mkdir()
-    monkeypatch.setenv("OUTPUT_DATA_DIR", str(path))
-    return path
-
-
 # Data File Fixtures - Helper
 
 

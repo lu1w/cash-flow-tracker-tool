@@ -123,4 +123,5 @@ class HsbcInputEntryModel(InputEntryBaseModel):
 
 
 if __name__ == "__main__":
-    ignored = AlipayInputEntryModel.get_ignored_columns()
+    # ignored = AlipayInputEntryModel.get_ignored_columns()
+    pass

@@ -9,7 +9,7 @@ from pathlib import Path
 from src.categorizer.categorizer import Categorizer
 from src.enum.account import Account
 from src.config.config import FileConfig
-from src.enum.column import Column
+from src.models.transaction_entry_model import TransactionEntryFieldAlias
 from src.utils.logger import debug_log
 
 
@@ -43,8 +43,8 @@ def test_process_standardized_files(
 
     assert len(input_df) == len(output_df)
 
-    categorized_rows = output_df[output_df[Column.CATEGORY].notna()
-                                 & (output_df[Column.CATEGORY] != "Unknown")
-                                 & (output_df[Column.CATEGORY_BY_CATEGORIZER] != "")
-                                 & (output_df[Column.CATEGORIZER_CONFIDENCE] > 0)]
+    categorized_rows = output_df[output_df[TransactionEntryFieldAlias.CATEGORY].notna()
+                                 & (output_df[TransactionEntryFieldAlias.CATEGORY] != "Unknown")
+                                 & (output_df[TransactionEntryFieldAlias.CATEGORY_BY_CATEGORIZER] != "")
+                                 & (output_df[TransactionEntryFieldAlias.CATEGORIZER_CONFIDENCE] > 0)]
     assert not categorized_rows.empty
