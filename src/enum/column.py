@@ -23,7 +23,7 @@ class Column(StrEnum):
     CATEGORY_RAW = "Raw Category"  # Category from the report files without changes
 
     # deprecated fields
-    # TODO(PL29): remove resolver, and assert on the category under the categorizer column
+    # TODO(PL20): remove resolver, and assert on the category under the categorizer column
     CATEGORY_RESOLVER = "Category Resolver"  # deprecated
 
     # Monetary columns

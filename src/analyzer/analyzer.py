@@ -18,7 +18,7 @@ OUTFLOW_CATEGORIES = [item.name for item in CategoryOutflow]
 INFLOW_CATEGORIES = [item.name for item in CategoryInflow]
 
 
-def _get_amount_by_categories(file_path: Path) -> Tuple[Dict[Category, float], Dict[Category, float]]:
+def _get_amount_by_categories(file_path: Path) -> tuple[dict[Category, float], dict[Category, float]]:
     df = pd.read_csv(file_path, encoding="utf-8")
 
     amount_per_category: pd.DataFrame = (

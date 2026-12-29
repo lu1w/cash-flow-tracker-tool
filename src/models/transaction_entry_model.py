@@ -9,6 +9,8 @@ from src.enum.cashflow_direction import CashflowDirection
 from src.enum.category import Category, CategoryOutflow, CategoryInflow
 from src.enum.currency import Currency
 
+# TODO(PL4): use enum class for pydantic model column alias
+
 
 class TransactionEntryFieldAlias(StrEnum):
     """CSV column aliases for the fields of `TransactionEntryModel`."""
