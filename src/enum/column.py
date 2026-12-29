@@ -8,8 +8,6 @@ project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.enum.cashflow_direction import CashflowDirection
 
-# TODO(PL4): utilize pydantic library to create a typed model for each row, instead of using enum to model the columns
-
 
 # NOTE: need to inherit from `StrEnum` so that Column.X can resolve to Column.X.value directly
 class Column(StrEnum):
@@ -18,13 +16,19 @@ class Column(StrEnum):
 
     # Category columns
     CATEGORY = "Category"
-    CATEGORY_CONFIDENCE = "Category Confidence"
-    CATEGORY_RESOLVER = "Category Resolver"
+    CATEGORY_BY_RULES = "Category (Rules)"
+    CATEGORY_BY_CATEGORIZER = "Category (Categorizer)"
+    CATEGORIZER_CONFIDENCE = "Categorizer Confidence"
+    CATEGORY_BY_HUMAN = "Category (Manual)"
     CATEGORY_RAW = "Raw Category"  # Category from the report files without changes
+
+    # deprecated fields
+    # TODO(PL29): remove resolver, and assert on the category under the categorizer column
+    CATEGORY_RESOLVER = "Category Resolver"  # deprecated
 
     # Monetary columns
     CURRENCY = "Currency"
-    CASHFLOW_DIRECTION = f"{CashflowDirection.INFLOW.text}(+)/{CashflowDirection.OUTFLOW.text}(-)"
+    CASHFLOW_DIRECTION = f"{CashflowDirection.INFLOW.display_name}(+)/{CashflowDirection.OUTFLOW.display_name}(-)"
     AMOUNT_ABSOLUTE = "Absolute Amount"
     AMOUNT_NET = "Net Amount"
     ACCOUNT = "Account"

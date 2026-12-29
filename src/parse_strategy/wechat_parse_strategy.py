@@ -1,44 +1,53 @@
 
+from transformers import Wav2Vec2PhonemeCTCTokenizer
 import sys
 import pandas as pd
 from enum import Enum
+from decimal import Decimal
 from pathlib import Path
 from typing import List, Dict, override
+from pydantic import TypeAdapter
 
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
-from src.parse_strategy.parse_strategy_base import ParseStrategyBase
+from src.parse_strategy.parse_strategy_base import PreparseStrategyBase, ParseStrategyBase
 from src.utils.logger import logger, debug_log
 from src.enum.account import Account
 from src.enum.cashflow_direction import CashflowDirection
-from src.enum.category_resolver import CategoryResolver
 from src.enum.category import Category, CategoryInflow, CategoryOutflow
 from src.enum.column import Column
 from src.enum.currency import Currency
+from src.config.config import FileConfig
+from src.models.input_model import WechatInputEntryModel
+from src.models.transaction_entry_model import TransactionEntryModel
 
 
-class WechatColumn(Enum):
-    """Columns in a WeChat report file."""
-    # 交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号,商户单号,备注
-    DATE_TIME = ("交易时间", True)
-    CATEGORY = ("交易类型", True)
-    COUNTERPARTY = ("交易对方", True)
-    ITEM_DETAIL = ("商品", True)
-    CASHFLOW_DIRECTION = ("收/支", True)
-    AMOUNT = ("金额(元)", True)
-    PAYMENT_METHOD = ("支付方式", False)
-    TRANSACTION_STATUS = ("当前状态", False)
-    TRANSACTION_NUMBER = ("交易单号", False)
-    VENDOR_ORDER_NUMBER = ("商户单号", False)
-    REMARK = ("备注", False)
+class WechatPreparseStrategy(PreparseStrategyBase[WechatInputEntryModel]):
+    account = Account.WECHAT
+    file_extension = "xlsx"
+    num_skip_rows = 17
 
-    def __init__(self, column_name: str, is_useful: bool):
-        self.column_name = column_name
-        self.is_useful = is_useful
+    @override
+    @classmethod
+    def get_output_file_path(cls, filename: str) -> Path:
+        output_dir_path = Path(f"{FileConfig.INPUT_DATA_DIR}/{cls.account.dir_name}")
+        return output_dir_path / filename
 
-    def get_unuseful_columns() -> List[str]:
-        return [column.column_name for column in WechatColumn if not column.is_useful]
+    @override
+    @classmethod
+    def load_data(cls, file_path: Path) -> List[WechatInputEntryModel]:
+        df: pd.DataFrame = pd.read_excel(file_path, skiprows=cls.num_skip_rows)
+        rows = df.to_dict(orient="records")
+        entry_models = TypeAdapter(list[WechatInputEntryModel]).validate_python(rows)
+        return entry_models
+
+    @classmethod
+    def parse_row(cls, row: pd.Series) -> pd.Series:
+        # need to have date column for grouping into monthly file
+        # date: pd.Timestamp = pd.to_datetime(row[WechatColumn.DATE_TIME.column_name])
+        # row[Column.DATE.value] = date
+        return row
 
 
 class WechatCashflowDirection(Enum):
@@ -46,100 +55,64 @@ class WechatCashflowDirection(Enum):
     OUTFLOW = "支出"
 
 
-WECHAT_CASHFLOW_DIRECTION_MAPPING: Dict[str, CashflowDirection] = {
-    WechatCashflowDirection.INFLOW.value: CashflowDirection.INFLOW,
-    WechatCashflowDirection.OUTFLOW.value: CashflowDirection.OUTFLOW,
-}
-
-
-class WechatParseStrategy(ParseStrategyBase):
+class WechatParseStrategy(ParseStrategyBase[WechatInputEntryModel]):
     account = Account.WECHAT
     currency = Currency.CNY
-    file_extension = "xlsx"
+    file_extension = "csv"
+    num_skip_rows = 0
 
     refund_category_keyword = "退款"
+    # ignored_columns = WechatInputEntryModel.get_ignored_columns()
+
+    WECHAT_CASHFLOW_DIRECTION_MAPPING: Dict[str, CashflowDirection] = {
+        WechatCashflowDirection.INFLOW.value: CashflowDirection.INFLOW,
+        WechatCashflowDirection.OUTFLOW.value: CashflowDirection.OUTFLOW,
+    }
 
     @override
     @classmethod
-    def load_data(cls, file_path: Path) -> pd.DataFrame:
-        try:
-            columns_to_drop = WechatColumn.get_unuseful_columns()
-            data = pd.read_excel(file_path, skiprows=17).drop(columns_to_drop, axis=1)
-            return data
-        except UnicodeDecodeError as e:
-            logger.exception(f"Error in decoding the data file `{file_path}`: {e}")
+    def load_data(cls, file_path: Path) -> List[WechatInputEntryModel]:
+        data_rows = cls._load_csv(file_path, cls.encoding)
+        entry_models = [WechatInputEntryModel.model_validate(row) for row in data_rows]
+        return entry_models
 
     @override
     @classmethod
-    def parse_row(cls, row: pd.Series) -> pd.Series:
-        cashflow_direction = \
-            WECHAT_CASHFLOW_DIRECTION_MAPPING.get(row[WechatColumn.CASHFLOW_DIRECTION.column_name]) \
-            or CashflowDirection.get_unknown(row)
+    def parse_entry(cls, input_entry_model: WechatInputEntryModel) -> TransactionEntryModel:
+        # Cashflow Direction
+        cashflow_direction = (
+            cls.WECHAT_CASHFLOW_DIRECTION_MAPPING.get(input_entry_model.cashflow_direction)
+            or CashflowDirection.get_unknown(input_entry_model)
+        )
 
-        def derive_category() -> str:
-            match row[WechatColumn.CASHFLOW_DIRECTION.column_name]:
+        # Derive Standardized Category
+        def derive_category() -> CategoryInflow | CategoryOutflow:
+            match input_entry_model.cashflow_direction:
                 case WechatCashflowDirection.INFLOW.value:
-                    return CategoryInflow.UNKNOWN.name
+                    return CategoryInflow.UNKNOWN
                 case WechatCashflowDirection.OUTFLOW.value:
-                    if (
-                        "滴滴出行" in row[WechatColumn.COUNTERPARTY.column_name]
-                    ):
-                        return CategoryOutflow.TRANSPORTATION.name
-                    return CategoryOutflow.UNKNOWN.name
+                    if "滴滴出行" in input_entry_model.counterparty:
+                        return CategoryOutflow.TRANSPORTATION
+                    return CategoryOutflow.UNKNOWN
                 case _:
-                    # raise Exception(f"Unknown cashflow direction: {row}")
-                    return "Unknown"  # TODO(PL9): replace magic value
+                    # Using OUTFLOW.UNKNOWN as a safe typing fallback for unhandled directions
+                    return CategoryOutflow.UNKNOWN
 
-        # Populate output
-        output_row: pd.Series = pd.Series([])
-
-        date: pd.Timestamp = pd.to_datetime(row[WechatColumn.DATE_TIME.column_name])
-        output_row[Column.DATE.value] = date
-
-        # Wechat category does not tell anything, need to refer to the ITEM_DETAIL column
-        # NOTE: should be REFUND if cls.refund_category_keyword in row[WechatColumn.CATEGORY.column_name]
-        output_row[Column.CATEGORY.value] = derive_category()
-        output_row[Column.CATEGORY_CONFIDENCE.value] = 0.1
-        output_row[Column.CATEGORY_RESOLVER.value] = CategoryResolver.RULES
-        output_row[Column.CATEGORY_RAW.value] = row[WechatColumn.CATEGORY.column_name]
-
-        output_row[Column.CURRENCY.value] = cls.currency.name
-        output_row[Column.ACCOUNT.value] = cls.account.name
-
-        output_row[Column.CASHFLOW_DIRECTION.value] = cashflow_direction.text
-        output_row[Column.AMOUNT_ABSOLUTE.value] = row[WechatColumn.AMOUNT.column_name]
-        output_row[Column.AMOUNT_NET.value] = cashflow_direction * row[WechatColumn.AMOUNT.column_name]
-
-        output_row[Column.ACCOUNT_BALANCE.value] = "todo"
-        output_row[Column.DESCRIPTION.value] = row[WechatColumn.ITEM_DETAIL.column_name]
-        output_row[Column.REMARK.value] = ""
-
-        # TODO: handle aggregation; if aggregated, should have recored split to single items,
-        # and the aggregated record should not be recorded in analysis
-        output_row[Column.IS_AGGREGATED.value] = "todo"
-        # TODO: think about how to show the refund item
-        output_row[Column.IS_REFUNDED.value] = "todo"
-
-        return output_row
-
-
-class WechatRawParseStrategy(WechatParseStrategy):
-    require_data_type_validation = False
-
-    @classmethod
-    def parse_row(cls, row: pd.Series) -> pd.Series:
-
-        # need to have date column for grouping into monthly file
-        date: pd.Timestamp = pd.to_datetime(row[WechatColumn.DATE_TIME.column_name])
-        row[Column.DATE.value] = date
-
-        return row
-
-    @classmethod
-    def get_parsed_data_dir_path(cls) -> Path:
-        from src.config.config import FileConfig
-        return Path(f"{FileConfig.INPUT_DATA_DIR}/.{str(cls.account.name).lower()}-csv")
-
-
-if __name__ == "__main__":
-    debug_log("Run from main.py to see the result")
+        category = derive_category()
+        return TransactionEntryModel(
+            date=input_entry_model.date_time,
+            category=category,
+            category_by_rules=category,
+            category_raw=f"{input_entry_model.category} - {input_entry_model.counterparty}",
+            account=cls.account,  # Assuming account configuration lives on Strategy class
+            currency=cls.currency,  # Assuming currency configuration lives on Strategy class
+            cashflow_direction=cashflow_direction,
+            amount_absolute=input_entry_model.amount,
+            amount_net=input_entry_model.amount * cashflow_direction,
+            account_balance=Decimal("0.0"),  # TODO(PL23): Implement runtime balance computation pipeline
+            transaction_status=input_entry_model.transaction_status,
+            description=input_entry_model.item_detail,
+            remark=input_entry_model.remark or "",
+            is_aggregated=None,   # TODO(PAB1): Handle item-splitting / aggregation checks
+            refunded=False
+        )

@@ -3,52 +3,43 @@ import os
 from pathlib import Path
 import pandas as pd
 from pandas import DataFrame, Series
-from typing import Dict
+from typing import Dict, List, Generic, override
 
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
-from src.parse_strategy.parse_strategy_base import ParseStrategyBase
+from src.config.config import PipelineConfig
+from src.parse_strategy.parse_strategy_base import PreparseStrategyBase, ParseStrategyBase, InputEntryModelT
+from src.models.transaction_entry_model import TransactionEntryModel
+from src.utils.filename_util import get_year_month_key
+from src.utils.file_io_util import write_csv
 from src.utils.logger import logger, debug_log
 from src.enum.column import Column
 
 
-class Parser:
-    monthly_cashflow: Dict[str, DataFrame] = {}
+class Preparser(Generic[InputEntryModelT]):
+    """Pre-processing the file so it is in CSV format."""
 
-    require_data_type_validation = True
-
-    def __init__(self, parse_strategy: ParseStrategyBase):
-        self.parse_strategy = parse_strategy
+    def __init__(self, preparse_strategy: type[PreparseStrategyBase[InputEntryModelT]]):
+        self.parse_strategy = preparse_strategy
 
     def _process_file(self, file_path: Path) -> None:
         try:
             # Load data
             logger.info(f"Start loading data for file `{file_path}`")
-            data: DataFrame = self.parse_strategy.load_data(file_path)
+            entries = self.parse_strategy.load_data(file_path)
+            logger.info(f"Data loaded, start preparsing file `{file_path}`")
 
-            logger.info(f"Data loaded, start parsing file `{file_path}`")
+            # Ensure the output file exists
+            preparsed_file = self.parse_strategy.get_output_file_path(f"{file_path.stem}.csv")
+            logger.info(f"Writing {len(entries)} entries to {preparsed_file}")
 
-            # Parse data
-            parsed_data: DataFrame = data.apply(self.parse_strategy.parse_row, axis=1, result_type='reduce')
-            if self.parse_strategy.require_data_type_validation:
-                Column.verify_columns_data_type(parsed_data)
+            # Write the output; in preparser, we simply write each entry as is in CSV
+            write_csv(preparsed_file, entries)
 
-            # Group data based on the year and month
-            self.monthly_cashflow: Dict[str, DataFrame] = {
-                f"{year:4}-{month:02}": row
-                for (year, month), row
-                in parsed_data.groupby([parsed_data['Date'].dt.year, parsed_data['Date'].dt.month])
-            }
-
-            # Writ data to monthly file
-            for year_month, df in self.monthly_cashflow.items():
-                df.to_csv(self.parse_strategy.build_output_file_path(year_month),
-                          index=False, encoding="utf-8", mode="w")
-
-            logger.info(f"Successfully generated monthly reports from file `{file_path}`")
+            logger.info(f"Successfully preparsed file `{file_path}` to {preparsed_file}")
         except Exception as e:
-            logger.exception(f"Error in processing file `{file_path}`: {e}")
+            logger.exception(f"Error when preparsing file `{file_path}`: {e}")
 
     def execute(self) -> None:
         """Get the files from the input data directory, and parse into standardized format."""
@@ -62,9 +53,53 @@ class Parser:
             + f"{'\n'.join(['- ' + str(file_path) for file_path in data_file_paths])}")
 
         for file_path in data_file_paths:
+            # TODO: currently each file overwrites the previous files' monthly file if the month has overlaps; fix this
             self._process_file(file_path)
 
         # TODO: combine multiple accounts together
-        # TODO: generate yearly file / analysis
+        # TODO: generate yearly file? / analysis
 
-        logger.info(f"Successfully processed all files in {input_data_dir_path}")
+        logger.info(f"Successfully processed all files in {input_data_dir_path} with pattern {pattern}")
+
+
+class Parser(Preparser, Generic[InputEntryModelT]):
+    def __init__(self, parse_strategy: type[ParseStrategyBase[InputEntryModelT]]):
+        # parse_strategy is a class, not an instance; since all the methods for a strategy are class methods
+        self.parse_strategy = parse_strategy
+
+    @override
+    def _process_file(self, file_path: Path) -> None:
+        try:
+            # Load data
+            logger.info(f"Start loading data for file `{file_path}`")
+            entries = self.parse_strategy.load_data(file_path)
+
+            logger.info(f"Data loaded, start parsing file `{file_path}`")
+
+            # Parse data
+            parsed_data_entries: List[TransactionEntryModel] = [self.parse_strategy.parse_entry(entry)
+                                                                for entry in entries]
+
+            # Group data based on the year and month
+            monthly_cashflows: Dict[str, list[TransactionEntryModel]] = {}
+            for entry in parsed_data_entries:
+                year_month_key = get_year_month_key(entry.date.year, entry.date.month)
+                if not PipelineConfig.is_allowed_year_month(year_month_key):
+                    continue
+
+                if year_month_key in monthly_cashflows:
+                    monthly_cashflows[year_month_key].append(entry)
+                else:
+                    monthly_cashflows[year_month_key] = [entry]
+
+            # Write data to monthly files
+            for year_month, entries in monthly_cashflows.items():
+                monthly_file = self.parse_strategy.get_output_file_path(
+                    f"{self.parse_strategy.account.name}({year_month}).csv")
+                logger.info(f"Writing {len(entries)} entries to {monthly_file}")
+
+                write_csv(monthly_file, entries)
+
+            logger.info(f"Successfully generated monthly reports from file `{file_path}`")
+        except Exception as e:
+            logger.exception(f"Error when processing file `{file_path}`: {e}")

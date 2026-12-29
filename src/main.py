@@ -9,35 +9,45 @@ if __name__ == "__main__":
 
 from src.categorizer.categorizer import Categorizer
 from src.combiner.combiner import merge_by_month
-from src.parser.parser import Parser
+from src.parser.parser import Preparser, Parser
 from src.parse_strategy.alipay_parse_strategy import AlipayParseStrategy
 from src.parse_strategy.hsbc_parse_strategy import HsbcParseStrategy
-from src.parse_strategy.wechat_parse_strategy import WechatParseStrategy, WechatRawParseStrategy
+from src.parse_strategy.wechat_parse_strategy import WechatPreparseStrategy, WechatParseStrategy
 from src.utils.logger import logger
 
 
 def main():
-    print("Welcome to cash flow tracker tool!")
+    print("Welcome to cashflow tracker tool!")
 
-    # 1. parse files
+    # 1. preparse file if needed
+    for strategy in [
+        WechatPreparseStrategy,
+    ]:
+        preparser = Preparser(strategy)
+        preparser.execute()
+
+    # 2. parse files
     for strategy in [
         AlipayParseStrategy,
         WechatParseStrategy,
         HsbcParseStrategy,
-        WechatRawParseStrategy
     ]:
         parser = Parser(strategy)
         parser.execute()
 
+    # 3. Resolve categories
     categorizer = Categorizer()
-    from src.enum.account import Account
-    accounts_for_testing = (Account.ALIPAY,)
-    categorizer.process_all_standardized_files()
 
-    # 2. Combine monthly files of all accounts
+    from src.enum.account import Account
+    # accounts_for_testing = (Account.ALIPAY,)
+    categorizer.process_standardized_files()
+
+    exit()
+
+    # 4. Merge entries from accounts
     merge_by_month()
 
-    # 3. Generate yearly file
+    # 4b. Generate yearly file?
 
 
 if __name__ == "__main__":
