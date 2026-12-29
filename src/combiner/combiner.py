@@ -10,8 +10,7 @@ from collections import defaultdict
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.config.config import FileConfig, PipelineConfig
-from src.enum.column import Column
-from src.models.transaction_entry_model import TransactionEntryModel
+from src.models.transaction_entry_model import TransactionEntryFieldAlias, TransactionEntryModel
 from src.utils.file_io_util import read_csv, write_csv
 from src.utils.logger import logger
 
@@ -108,8 +107,8 @@ def merge_by_month_v1():
         for file in files:
             try:
                 df = pd.read_csv(file)
-                if Column.DATE not in df.columns:
-                    logger.warning(f"Column '{Column.DATE}' missing in {os.path.basename(file)}. Skipping.")
+                if TransactionEntryFieldAlias.DATE not in df.columns:
+                    logger.warning(f"Column '{TransactionEntryFieldAlias.DATE}' missing in {os.path.basename(file)}. Skipping.")
                     continue
                 df_list.append(df)
             except Exception as e:
@@ -121,12 +120,12 @@ def merge_by_month_v1():
 
         # Concatenate, parse dates, and sort the monthly block
         combined_df = pd.concat(df_list, ignore_index=True)
-        combined_df[Column.DATE] = pd.to_datetime(
-            combined_df[Column.DATE],
+        combined_df[TransactionEntryFieldAlias.DATE] = pd.to_datetime(
+            combined_df[TransactionEntryFieldAlias.DATE],
             format='mixed',  # `mixed` since some accounts have time information, and some doesn't
             errors='raise'  # or `coerce` to treat bad value as NaT instead of failing the script
         )
-        combined_df = combined_df.sort_values(by=Column.DATE, ascending=False)
+        combined_df = combined_df.sort_values(by=TransactionEntryFieldAlias.DATE, ascending=False)
 
         final_filename = f"{month_key}.csv"
         final_output_path = os.path.join(FileConfig.OUTPUT_MONTHLY_DATA_DIR, final_filename)

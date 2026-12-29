@@ -1,40 +1,34 @@
-from httpx._multipart import DataField
 import sys
 import matplotlib.pyplot as plt
 import pandas as pd
 from typing import Dict, Tuple
 from pathlib import Path
-from itertools import chain
 
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.analyzer.analyzer_ui import THEME_COLOURS
 from src.config.config import FileConfig
-from src.enum.category import Category, CategoryOutflow, CategoryInflow
-from src.enum.column import Column
+from src.enum.cashflow_direction import CashflowDirection
+from src.enum.category import Category
+from src.models.transaction_entry_model import TransactionEntryFieldAlias
 from src.utils.logger import logger
 
-OUTFLOW_CATEGORIES = [item.name for item in CategoryOutflow]
-INFLOW_CATEGORIES = [item.name for item in CategoryInflow]
 
-
-def _get_amount_by_categories(file_path: Path) -> tuple[dict[Category, float], dict[Category, float]]:
+def _get_amount_by_categories(file_path: Path) -> tuple[dict[str, float], dict[str, float]]:
     df = pd.read_csv(file_path, encoding="utf-8")
 
-    amount_per_category: pd.DataFrame = (
-        # Getting both columns to verify the amounts are equal, since category can only be inflow or outflow;
-        # only exception is "Transaction" column (same for both inflow and outflow),
-        # which should have always have net amount 0, but absolute amount can be non-zero.
-        df.groupby(Column.CATEGORY)[[Column.AMOUNT_NET, Column.AMOUNT_ABSOLUTE]]
-        .sum()
-    )
+    # Transfers move money between accounts and are neither spending nor income.
+    df = df[df[TransactionEntryFieldAlias.CATEGORY] != Category.TRANSFER.value]
 
     # TODO(PL21): verify that the amount values are the same
 
-    outflows = {category: amount_per_category.loc[category, Column.AMOUNT_ABSOLUTE]
-                for category in amount_per_category.index if category != CategoryOutflow.TRANSACTION.name and category in OUTFLOW_CATEGORIES}
-    inflows = {category: amount_per_category.loc[category, Column.AMOUNT_ABSOLUTE]
-               for category in amount_per_category.index if category != CategoryInflow.TRANSACTION.name and category in INFLOW_CATEGORIES}
+    def get_amounts_by_category(direction: CashflowDirection) -> dict[str, float]:
+        direction_df = df[df[TransactionEntryFieldAlias.CASHFLOW_DIRECTION] == direction.value]
+        return direction_df.groupby(TransactionEntryFieldAlias.CATEGORY)[  # type: ignore[return-value] # TODO(PA4): remove this ignore after switching to ruff
+            TransactionEntryFieldAlias.AMOUNT_ABSOLUTE].sum().to_dict()
+
+    outflows = get_amounts_by_category(CashflowDirection.OUTFLOW)
+    inflows = get_amounts_by_category(CashflowDirection.INFLOW)
 
     logger.debug(inflows)
     logger.debug(outflows)
@@ -43,8 +37,8 @@ def _get_amount_by_categories(file_path: Path) -> tuple[dict[Category, float], d
 
 
 CATEGORY_COLOURS = {
-    category.name: THEME_COLOURS[i % len(THEME_COLOURS)]
-    for i, category in enumerate(chain(CategoryOutflow, CategoryInflow))
+    category.value: THEME_COLOURS[i % len(THEME_COLOURS)]
+    for i, category in enumerate(Category)
 }  # TODO(AN3): category color tidy up
 
 

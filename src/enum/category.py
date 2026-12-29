@@ -53,7 +53,7 @@ class CategoryDeprecated(StrEnum):
         return ' '.join(name.title().split('_'))
 
 
-class CategoryInflow(CategoryDeprecated):
+class CategoryInflowDeprecated(CategoryDeprecated):
     UNKNOWN = auto()
     TRANSACTION = auto()
     SALARY = auto()
@@ -64,7 +64,7 @@ class CategoryInflow(CategoryDeprecated):
     REFUND = auto()  # means there should be human intervene to revert the original expenditure
 
 
-class CategoryOutflow(CategoryDeprecated):
+class CategoryOutflowDeprecated(CategoryDeprecated):
     UNKNOWN = auto()
 
     TRANSACTION = auto()

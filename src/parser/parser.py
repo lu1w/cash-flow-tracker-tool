@@ -14,7 +14,6 @@ from src.models.transaction_entry_model import TransactionEntryModel
 from src.utils.filename_util import get_year_month_key
 from src.utils.file_io_util import write_csv
 from src.utils.logger import logger, debug_log
-from src.enum.column import Column
 
 
 class Preparser(Generic[InputEntryModelT]):

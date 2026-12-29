@@ -10,7 +10,7 @@ project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.enum.account import Account
 from src.enum.cashflow_direction import CashflowDirection
-from src.enum.category import CategoryInflow, CategoryOutflow
+from src.enum.category import Category
 from src.enum.currency import Currency
 from src.models.input_model import HsbcInputEntryModel
 from src.models.transaction_entry_model import TransactionEntryModel
@@ -42,12 +42,10 @@ class HsbcParseStrategy(ParseStrategyBase[HsbcInputEntryModel]):
         # HSBC stores the sign on the billing amount. A leading minus is an outflow.
         cashflow_direction = CashflowDirection.OUTFLOW if net_amount < 0 else CashflowDirection.INFLOW
 
-        def derive_category() -> CategoryInflow | CategoryOutflow:
+        def derive_category() -> Category:
             if cls.cash_rebate_keyword in input_entry_model.item_detail:
-                return CategoryInflow.CASH_REBATE
-            if cashflow_direction == CashflowDirection.INFLOW:
-                return CategoryInflow.UNKNOWN
-            return CategoryOutflow.UNKNOWN
+                return Category.CASH_REBATE
+            return Category.UNKNOWN
 
         # HSBC dates have no time. Store midnight so the standardized column stays a datetime.
         date = datetime.combine(input_entry_model.date, time.min)

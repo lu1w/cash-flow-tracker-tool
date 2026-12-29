@@ -1,8 +1,8 @@
 from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.enum.category import CategoryInflow, CategoryOutflow
-from src.enum.column import Column
+from src.enum.category import Category
+from src.models.transaction_entry_model import TransactionEntryFieldAlias
 
 
 class CategoryReferenceEntryModel(BaseModel):
@@ -16,5 +16,5 @@ class CategoryReferenceEntryModel(BaseModel):
     """
     model_config = ConfigDict(use_enum_values=True, validate_by_name=True)
 
-    description: Annotated[str, Field(alias=Column.DESCRIPTION)]
-    category: Annotated[CategoryInflow | CategoryOutflow, Field(alias=Column.CATEGORY)]
+    description: Annotated[str, Field(alias=TransactionEntryFieldAlias.DESCRIPTION)]
+    category: Annotated[Category, Field(alias=TransactionEntryFieldAlias.CATEGORY)]
