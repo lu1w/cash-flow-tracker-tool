@@ -1,21 +1,19 @@
-
 import sys
+from collections.abc import Callable
 from pathlib import Path
-
-from typing import List, Dict, Callable, override
-
+from typing import override
 
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
-from src.enum.currency import Currency
-from src.enum.category import Category
 from src.enum.account import Account
 from src.enum.cashflow_direction import CashflowDirection
+from src.enum.category import Category
+from src.enum.currency import Currency
 from src.models.input_model import AlipayInputEntryModel
 from src.models.transaction_entry_model import TransactionEntryModel
 from src.parse_strategy.parse_strategy_base import ParseStrategyBase
-from src.utils.logger import logger, debug_log
+from src.utils.logger import debug_log, logger
 
 
 class AlipayParseStrategy(ParseStrategyBase[AlipayInputEntryModel]):
@@ -24,20 +22,20 @@ class AlipayParseStrategy(ParseStrategyBase[AlipayInputEntryModel]):
     account = Account.ALIPAY
     currency = Currency.CNY
     file_extension = "csv"
-    encoding = 'gbk'
+    encoding = "gbk"
 
     # refund_category = "退款"
 
     num_skip_rows = 23
     # ignored_columns = AlipayInputEntryModel.get_ignored_columns()
 
-    ALIPAY_CASHFLOW_DIRECTION: Dict[str, CashflowDirection] = {
+    ALIPAY_CASHFLOW_DIRECTION: dict[str, CashflowDirection] = {
         "收入": CashflowDirection.INFLOW,
         "支出": CashflowDirection.OUTFLOW,
-        "不计收支": CashflowDirection.UNKNOWN  # TODO(PL24): check why does this show up in the data
+        "不计收支": CashflowDirection.UNKNOWN,  # TODO(PL24): check why does this show up in the data
     }
 
-    ALIPAY_CATEGORY_MAPPING: Dict[str, Callable[[AlipayInputEntryModel], Category]] = {
+    ALIPAY_CATEGORY_MAPPING: dict[str, Callable[[AlipayInputEntryModel], Category]] = {
         # Inflow
         "退款": lambda _: Category.REFUND,
         "转账红包": lambda entry_model: Category.TRANSFER if entry_model.item_detail == "转账" else Category.GIFT,
@@ -53,7 +51,9 @@ class AlipayParseStrategy(ParseStrategyBase[AlipayInputEntryModel]):
         "服饰装扮": lambda _: Category.CLOTHING_AND_ACCESSORIES,
         "美容美发": lambda _: Category.BEAUTY,
         "数码电器": lambda _: Category.ELECTRONICS,
-        "充值缴费": lambda entry_model: Category.TELECOMMUNICATION if entry_model.counterparty == "中国移动" else Category.UNKNOWN,
+        "充值缴费": lambda entry_model: (
+            Category.TELECOMMUNICATION if entry_model.counterparty == "中国移动" else Category.UNKNOWN
+        ),
         "住房物业": lambda _: Category.UNKNOWN,
         "医疗健康": lambda _: Category.UNKNOWN,
         "文化休闲": lambda _: Category.UNKNOWN,
@@ -63,7 +63,7 @@ class AlipayParseStrategy(ParseStrategyBase[AlipayInputEntryModel]):
 
     @override
     @classmethod
-    def load_data(cls, file_path: Path) -> List[AlipayInputEntryModel]:
+    def load_data(cls, file_path: Path) -> list[AlipayInputEntryModel]:
         try:
             data_rows = cls._load_csv(file_path, cls.encoding)
         except UnicodeDecodeError:
@@ -90,8 +90,7 @@ class AlipayParseStrategy(ParseStrategyBase[AlipayInputEntryModel]):
                 return Category.UNKNOWN
 
             return cls.ALIPAY_CATEGORY_MAPPING.get(
-                category,
-                lambda row: logger.warning(f"Unknown Alipay category: \n{row}") or Category.UNKNOWN
+                category, lambda row: logger.warning(f"Unknown Alipay category: \n{row}") or Category.UNKNOWN
             )(input_entry_model)
 
         category = derive_category()

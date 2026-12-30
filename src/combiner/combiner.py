@@ -1,10 +1,11 @@
-import os
-import sys
-import re
 import glob
-import pandas as pd
-from pathlib import Path
+import os
+import re
+import sys
 from collections import defaultdict
+from pathlib import Path
+
+import pandas as pd
 
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
@@ -59,6 +60,7 @@ def merge_by_month():
             except Exception:
                 # read_csv() already logged the full validation error
                 logger.warning(f"Skipping file due to read error: {file.name}")
+                raise
 
         if not entries:
             logger.warning(f"No valid data for month {month_key}. Skipping combination.")
@@ -71,12 +73,12 @@ def merge_by_month():
         logger.info(f"Saved monthly file to: {final_output_path}")
 
 
-def merge_by_month_v1():
+def merge_by_month_v1():  # before pydantic models
     """
     Group CSV files by the YYYY-MM pattern found in their filenames,
     and merges matching months into individual sorted files.
     """
-    search_path = os.path.join(FileConfig.CATEGORIZED_DATA_DIR, '**', '*.csv')
+    search_path = os.path.join(FileConfig.CATEGORIZED_DATA_DIR, "**", "*.csv")
     all_files = glob.glob(search_path, recursive=True)
 
     if not all_files:
@@ -108,11 +110,14 @@ def merge_by_month_v1():
             try:
                 df = pd.read_csv(file)
                 if TransactionEntryFieldAlias.DATE not in df.columns:
-                    logger.warning(f"Column '{TransactionEntryFieldAlias.DATE}' missing in {os.path.basename(file)}. Skipping.")
+                    logger.warning(
+                        f"Column '{TransactionEntryFieldAlias.DATE}' missing in {os.path.basename(file)}. Skipping."
+                    )
                     continue
                 df_list.append(df)
             except Exception as e:
                 logger.exception(f"Error reading {os.path.basename(file)}: {e}")
+                raise
 
         if not df_list:
             logger.warning(f"No valid data for month {month_key}. Skipping combination.")
@@ -122,8 +127,8 @@ def merge_by_month_v1():
         combined_df = pd.concat(df_list, ignore_index=True)
         combined_df[TransactionEntryFieldAlias.DATE] = pd.to_datetime(
             combined_df[TransactionEntryFieldAlias.DATE],
-            format='mixed',  # `mixed` since some accounts have time information, and some doesn't
-            errors='raise'  # or `coerce` to treat bad value as NaT instead of failing the script
+            format="mixed",  # `mixed` since some accounts have time information, and some doesn't
+            errors="raise",  # or `coerce` to treat bad value as NaT instead of failing the script
         )
         combined_df = combined_df.sort_values(by=TransactionEntryFieldAlias.DATE, ascending=False)
 

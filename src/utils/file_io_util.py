@@ -1,7 +1,9 @@
 import csv
-from pathlib import Path
-from pydantic import BaseModel
 from collections.abc import Iterable
+from pathlib import Path
+
+from pydantic import BaseModel
+
 from src.utils.logger import logger
 
 
@@ -25,10 +27,7 @@ def write_csv[T: BaseModel](file_path: Path, entries: Iterable[T]):
         entries_iterator = iter(entries)
         first_entry = next(entries_iterator)
 
-        fieldnames = list(
-            field.alias or name
-            for name, field in type(first_entry).model_fields.items()
-        )
+        fieldnames = [field.alias or name for name, field in type(first_entry).model_fields.items()]
 
         file_path.parent.mkdir(parents=True, exist_ok=True)
 

@@ -1,22 +1,21 @@
-import sys
 import os
+import sys
 from pathlib import Path
-import pandas as pd
-from pandas import DataFrame, Series
-from typing import Dict, List, Generic, override
+from typing import override
 
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.config.config import PipelineConfig
-from src.parse_strategy.parse_strategy_base import PreparseStrategyBase, ParseStrategyBase, InputEntryModelT
+from src.models.input_model import InputEntryBaseModel
 from src.models.transaction_entry_model import TransactionEntryModel
-from src.utils.filename_util import get_year_month_key
+from src.parse_strategy.parse_strategy_base import ParseStrategyBase, PreparseStrategyBase
 from src.utils.file_io_util import write_csv
-from src.utils.logger import logger, debug_log
+from src.utils.filename_util import get_year_month_key
+from src.utils.logger import debug_log, logger
 
 
-class Preparser(Generic[InputEntryModelT]):
+class Preparser[InputEntryModelT: InputEntryBaseModel]:
     """Pre-processing the file so it is in CSV format."""
 
     def __init__(self, preparse_strategy: type[PreparseStrategyBase[InputEntryModelT]]):
@@ -39,6 +38,7 @@ class Preparser(Generic[InputEntryModelT]):
             logger.info(f"Successfully preparsed file `{file_path}` to {preparsed_file}")
         except Exception as e:
             logger.exception(f"Error when preparsing file `{file_path}`: {e}")
+            raise
 
     def execute(self) -> None:
         """Get the files from the input data directory, and parse into standardized format."""
@@ -49,7 +49,8 @@ class Preparser(Generic[InputEntryModelT]):
 
         logger.info(
             f"Start parsing files with pattern {pattern} in {os.getcwd()}/{input_data_dir_path}: \n"
-            + f"{'\n'.join(['- ' + str(file_path) for file_path in data_file_paths])}")
+            + f"{'\n'.join(['- ' + str(file_path) for file_path in data_file_paths])}"
+        )
 
         for file_path in data_file_paths:
             # TODO: currently each file overwrites the previous files' monthly file if the month has overlaps; fix this
@@ -61,7 +62,7 @@ class Preparser(Generic[InputEntryModelT]):
         logger.info(f"Successfully processed all files in {input_data_dir_path} with pattern {pattern}")
 
 
-class Parser(Preparser, Generic[InputEntryModelT]):
+class Parser[InputEntryModelT: InputEntryBaseModel](Preparser):
     def __init__(self, parse_strategy: type[ParseStrategyBase[InputEntryModelT]]):
         # parse_strategy is a class, not an instance; since all the methods for a strategy are class methods
         self.parse_strategy = parse_strategy
@@ -76,11 +77,12 @@ class Parser(Preparser, Generic[InputEntryModelT]):
             logger.info(f"Data loaded, start parsing file `{file_path}`")
 
             # Parse data
-            parsed_data_entries: List[TransactionEntryModel] = [self.parse_strategy.parse_entry(entry)
-                                                                for entry in entries]
+            parsed_data_entries: list[TransactionEntryModel] = [
+                self.parse_strategy.parse_entry(entry) for entry in entries
+            ]
 
             # Group data based on the year and month
-            monthly_cashflows: Dict[str, list[TransactionEntryModel]] = {}
+            monthly_cashflows: dict[str, list[TransactionEntryModel]] = {}
             for entry in parsed_data_entries:
                 year_month_key = get_year_month_key(entry.date.year, entry.date.month)
                 if not PipelineConfig.is_allowed_year_month(year_month_key):
@@ -94,7 +96,8 @@ class Parser(Preparser, Generic[InputEntryModelT]):
             # Write data to monthly files
             for year_month, entries in monthly_cashflows.items():
                 monthly_file = self.parse_strategy.get_output_file_path(
-                    f"{self.parse_strategy.account.name}({year_month}).csv")
+                    f"{self.parse_strategy.account.name}({year_month}).csv"
+                )
                 logger.info(f"Writing {len(entries)} entries to {monthly_file}")
 
                 write_csv(monthly_file, entries)
@@ -102,3 +105,4 @@ class Parser(Preparser, Generic[InputEntryModelT]):
             logger.info(f"Successfully generated monthly reports from file `{file_path}`")
         except Exception as e:
             logger.exception(f"Error when processing file `{file_path}`: {e}")
+            raise

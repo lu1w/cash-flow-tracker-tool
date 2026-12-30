@@ -1,5 +1,5 @@
-from typing import override
 from enum import Enum
+from typing import override
 
 
 class Currency(Enum):

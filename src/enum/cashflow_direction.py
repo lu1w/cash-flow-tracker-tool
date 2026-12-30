@@ -1,8 +1,6 @@
-
 from decimal import Decimal
 from enum import Enum
-from pandas import Series
-from typing import override, Any
+from typing import Any, override
 
 from src.utils.logger import logger
 

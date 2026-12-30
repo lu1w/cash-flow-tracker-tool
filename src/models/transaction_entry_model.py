@@ -2,6 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Any
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.enum.account import Account
@@ -49,41 +50,27 @@ class TransactionEntryModel(BaseModel):
 
     # Category columns
     category: Annotated[Category, Field(alias=TransactionEntryFieldAlias.CATEGORY)]
-    category_by_rules: Annotated[
-        Category | None,
-        Field(alias=TransactionEntryFieldAlias.CATEGORY_BY_RULES)
-    ] = None
+    category_by_rules: Annotated[Category | None, Field(alias=TransactionEntryFieldAlias.CATEGORY_BY_RULES)] = None
     category_by_categorizer: Annotated[
-        Category | None,
-        Field(alias=TransactionEntryFieldAlias.CATEGORY_BY_CATEGORIZER)
+        Category | None, Field(alias=TransactionEntryFieldAlias.CATEGORY_BY_CATEGORIZER)
     ] = None
-    categorizer_confidence: Annotated[
-        float, Field(alias=TransactionEntryFieldAlias.CATEGORIZER_CONFIDENCE)
-    ] = 0
-    category_by_human: Annotated[
-        Category | None,
-        Field(alias=TransactionEntryFieldAlias.CATEGORY_BY_HUMAN)
-    ] = None
+    categorizer_confidence: Annotated[float, Field(alias=TransactionEntryFieldAlias.CATEGORIZER_CONFIDENCE)] = 0
+    category_by_human: Annotated[Category | None, Field(alias=TransactionEntryFieldAlias.CATEGORY_BY_HUMAN)] = None
     category_raw: Annotated[str, Field(alias=TransactionEntryFieldAlias.CATEGORY_RAW)]
 
     # Monetary columns
     account: Annotated[Account, Field(alias=TransactionEntryFieldAlias.ACCOUNT)]
     currency: Annotated[Currency, Field(alias=TransactionEntryFieldAlias.CURRENCY)]
-    cashflow_direction: Annotated[
-        CashflowDirection,
-        Field(alias=TransactionEntryFieldAlias.CASHFLOW_DIRECTION)
-    ]
+    cashflow_direction: Annotated[CashflowDirection, Field(alias=TransactionEntryFieldAlias.CASHFLOW_DIRECTION)]
     amount_absolute: Annotated[Decimal, Field(alias=TransactionEntryFieldAlias.AMOUNT_ABSOLUTE)]
     amount_net: Annotated[Decimal, Field(alias=TransactionEntryFieldAlias.AMOUNT_NET)]
     # TODO(PL23): support account balance computation; populate the data for the line below
-    account_balance: Annotated[
-        Decimal, Field(alias=TransactionEntryFieldAlias.ACCOUNT_BALANCE)
-    ] = Decimal(0)
+    account_balance: Annotated[Decimal, Field(alias=TransactionEntryFieldAlias.ACCOUNT_BALANCE)] = Decimal(0)
 
     # Notes/text columns (Optional)
-    transaction_status: Annotated[
-        str, Field(alias=TransactionEntryFieldAlias.TRANSACTION_STATUS)
-    ] = ""  # TODO(PL25): use this field
+    transaction_status: Annotated[str, Field(alias=TransactionEntryFieldAlias.TRANSACTION_STATUS)] = (
+        ""  # TODO(PL25): use this field
+    )
     description: Annotated[str, Field(alias=TransactionEntryFieldAlias.DESCRIPTION)] = ""  # The context for LLM
     remark: Annotated[str, Field(alias=TransactionEntryFieldAlias.REMARK)] = ""  # User's own notes
 
@@ -91,9 +78,7 @@ class TransactionEntryModel(BaseModel):
     # TODO(PAB1): currently None represent not manually checked; later we can
     # support identify aggregation entries automatically? by then we just
     # need a bool
-    is_aggregated: Annotated[
-        bool | None, Field(alias=TransactionEntryFieldAlias.IS_AGGREGATED)
-    ] = None
+    is_aggregated: Annotated[bool | None, Field(alias=TransactionEntryFieldAlias.IS_AGGREGATED)] = None
 
     # Whether the transaction is reverted
     refunded: Annotated[bool, Field(alias=TransactionEntryFieldAlias.REFUNDED)] = False

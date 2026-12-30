@@ -2,12 +2,12 @@
 To run the test in this file:
     pytest tests/parse_strategy_tests/test_wechat_parse_strategy.py
 """
+
 import pytest
 
-from typing import List
+from src.enum.account import Account
 from src.models.input_model import WechatInputEntryModel
 from src.parse_strategy.wechat_parse_strategy import WechatParseStrategy
-from src.enum.account import Account
 
 
 @pytest.mark.unit
@@ -17,7 +17,7 @@ def test_load_data__should_load_all_rows(data_file__wechat_input_data):
 
 
 @pytest.mark.unit
-def test_parse_entry__should_parse_correct_field_values(data_models__alipay_input_data: List[WechatInputEntryModel]):
+def test_parse_entry__should_parse_correct_field_values(data_models__alipay_input_data: list[WechatInputEntryModel]):
     for input_data_model in data_models__alipay_input_data:
         parsed_entry = WechatParseStrategy.parse_entry(input_data_model)
 

@@ -1,6 +1,6 @@
-import sys
 import logging
-from datetime import datetime, UTC
+import sys
+from datetime import UTC, datetime
 
 from src.config.config import LoggerConfig
 
@@ -9,7 +9,7 @@ class DefaultFormatter(logging.Formatter):
     def __init__(self):
         super().__init__(
             fmt="%(asctime)s [%(levelname)s] (%(filename)s:%(lineno)d) \n%(message)s\n",
-            datefmt="%Y-%m-%d %H:%M:%S"  # default looks like this -> 2026-03-29 00:52:35,846,
+            datefmt="%Y-%m-%d %H:%M:%S",  # default looks like this -> 2026-03-29 00:52:35,846,
         )
 
 
@@ -79,7 +79,7 @@ class Logger:
             filename=f"logs/{log_level_name}-{datetime.now(tz=UTC)}.log"
             if LoggerConfig.FILE_LOGGER_FRESH_FILE_PER_RUN
             else f"logs/{log_level_name}.log",
-            mode=LoggerConfig.FILE_LOGGER_MODE
+            mode=LoggerConfig.FILE_LOGGER_MODE,
         )
         file_handler.setLevel(log_level)
         file_handler.setFormatter(DefaultFormatter())
@@ -93,8 +93,10 @@ def debug_log(*args):
     allow_debug_log = True  # manual toggle for now
 
     if allow_debug_log:
-        print(f"\n>>> {AnsiColorFormatter.blue_light_bg}{AnsiColorFormatter.black}\
-              {'\n'.join([str(arg) for arg in args])}{AnsiColorFormatter.no_style}")
+        print(
+            f"\n>>> {AnsiColorFormatter.blue_light_bg}{AnsiColorFormatter.black}\
+              {'\n'.join([str(arg) for arg in args])}{AnsiColorFormatter.no_style}"
+        )
 
 
 if __name__ == "__main__":

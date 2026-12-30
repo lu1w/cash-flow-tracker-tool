@@ -1,11 +1,8 @@
-from typing import override
-import sys
 import csv
-import traceback
+import sys
 from abc import ABC, abstractmethod
 from pathlib import Path
-import pandas as pd
-from typing import Dict, List, Any, TypeVar, Generic
+from typing import Any, ClassVar, override
 
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
@@ -13,14 +10,14 @@ sys.path.append(project_root)
 from src.config.config import FileConfig
 from src.enum.account import Account
 from src.enum.currency import Currency
-from src.models.input_model import AlipayInputEntryModel, WechatInputEntryModel, HsbcInputEntryModel
+from src.models.input_model import InputEntryBaseModel
 from src.models.transaction_entry_model import TransactionEntryModel
-from src.utils.logger import logger, debug_log
+from src.utils.logger import debug_log, logger
 
-InputEntryModelT = TypeVar("InputEntryModelT", AlipayInputEntryModel, WechatInputEntryModel, HsbcInputEntryModel)
+# InputEntryModelT = TypeVar("InputEntryModelT", bound=InputEntryBaseModel)
 
 
-class PreparseStrategyBase(ABC, Generic[InputEntryModelT]):
+class PreparseStrategyBase[InputEntryModelT: InputEntryBaseModel](ABC):
     """Abstract class that will be inherit by preparse strategies.
     The child class need to at least implement `load_data()` and `get_output_file_path()`.
     """
@@ -37,9 +34,8 @@ class PreparseStrategyBase(ABC, Generic[InputEntryModelT]):
 
     @classmethod
     @abstractmethod
-    def load_data(cls, file_path: Path) -> List[InputEntryModelT]:
+    def load_data(cls, file_path: Path) -> list[InputEntryModelT]:
         """Read data from input file."""
-        pass
 
     @classmethod
     def get_input_data_dir_path(cls) -> Path:
@@ -51,13 +47,13 @@ class PreparseStrategyBase(ABC, Generic[InputEntryModelT]):
         pass
 
 
-class ParseStrategyBase(PreparseStrategyBase[InputEntryModelT], Generic[InputEntryModelT]):
+class ParseStrategyBase[InputEntryModelT: InputEntryBaseModel](PreparseStrategyBase):
     """Abstract class that will be inherit by preparse strategies.
     The child class need to at least implement `load_data()` and `parse_entry()`.
     """
 
-    currency = Currency.UNKNOWN
-    ignored_columns = set()
+    currency: ClassVar[Currency] = Currency.UNKNOWN
+    ignored_columns: ClassVar[set] = set()
 
     @classmethod
     @abstractmethod
@@ -72,11 +68,11 @@ class ParseStrategyBase(PreparseStrategyBase[InputEntryModelT], Generic[InputEnt
         cls,
         file_path: Path,
         encoding: str | None = None,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         if encoding is None:
             encoding = cls.encoding
 
-        with open(file_path, mode='r', encoding=encoding, newline='') as f:
+        with open(file_path, mode="r", encoding=encoding, newline="") as f:
             # Skip the required number of rows manually
             for _ in range(cls.num_skip_rows):
                 next(f, None)
@@ -87,13 +83,9 @@ class ParseStrategyBase(PreparseStrategyBase[InputEntryModelT], Generic[InputEnt
                 reader.fieldnames = [field.strip() for field in reader.fieldnames]
 
             # Build the list of rows, skipping unuseful columns
-            parsed_data = [
-                {k: v for k, v in row.items() if k not in cls.ignored_columns}
-                for row in reader
-            ]
+            parsed_data = [{k: v for k, v in row.items() if k not in cls.ignored_columns} for row in reader]
             logger.info(
-                f"Data ({len(parsed_data)} rows, encoding {cls.encoding}) "
-                f"loaded successfully from file {file_path}"
+                f"Data ({len(parsed_data)} rows, encoding {cls.encoding}) loaded successfully from file {file_path}"
             )
             return parsed_data
 
@@ -111,4 +103,5 @@ class ParseStrategyBase(PreparseStrategyBase[InputEntryModelT], Generic[InputEnt
 
 if __name__ == "__main__":
     from pprint import pprint
+
     pprint(ParseStrategyBase.__dict__)

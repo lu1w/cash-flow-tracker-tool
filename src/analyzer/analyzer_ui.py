@@ -8,5 +8,5 @@ THEME_COLOURS = [
     "#FDFBF7",
     "#E1DBD3",
     "#A3C6C0",
-    "#C29447"
+    "#C29447",
 ]

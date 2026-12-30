@@ -1,4 +1,3 @@
-
 import sys
 from pathlib import Path
 
@@ -9,10 +8,10 @@ if __name__ == "__main__":
 
 from src.categorizer.categorizer import Categorizer
 from src.combiner.combiner import merge_by_month
-from src.parser.parser import Preparser, Parser
 from src.parse_strategy.alipay_parse_strategy import AlipayParseStrategy
 from src.parse_strategy.hsbc_parse_strategy import HsbcParseStrategy
-from src.parse_strategy.wechat_parse_strategy import WechatPreparseStrategy, WechatParseStrategy
+from src.parse_strategy.wechat_parse_strategy import WechatParseStrategy, WechatPreparseStrategy
+from src.parser.parser import Parser, Preparser
 from src.utils.logger import logger
 
 
@@ -38,11 +37,11 @@ def main():
     # 3. Resolve categories
     categorizer = Categorizer()
 
-    from src.enum.account import Account
+    # from src.enum.account import Account
     # accounts_for_testing = (Account.ALIPAY,)
     categorizer.process_standardized_files()
 
-    exit()
+    sys.exit()
 
     # 4. Merge entries from accounts
     merge_by_month()
