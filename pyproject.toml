@@ -73,7 +73,11 @@ extraPaths = ["."]
 [tool.mypy]
 mypy_path = "."
 
+[tool.ruff]
+line-length = 120
+
 [dependency-groups]
 dev = [
     "pandas-stubs>=3.1.0.261029",
+    "ruff>=0.17.8",
 ]

@@ -1,6 +1,6 @@
 {
   "[python]": {
-    "editor.defaultFormatter": "ms-python.autopep8", // autopep8: https://github.com/hhatto/autopep8
+    "editor.defaultFormatter": "ms-python.autopep8", // autopep8: https://github.com/hhatto/autopep8  --  TODO(this): update to ruff
     "editor.formatOnSave": true
   },
   "autopep8.args": [
