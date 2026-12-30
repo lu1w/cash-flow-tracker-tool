@@ -36,8 +36,6 @@ graph LR
   - All strategy classes inherit from `parse_strategy_base.py`
 - `src/categorizer/`
   - The categorizer that determines the category of each cashflow entry using embedding vectors comparison
-- `src/cleanser/` (to be deprecated)
-  - Helpful scripts to mark the entries with manually edited category as `category_resolver = "manual"`
 - `src/combiner/`
   - Combining account-specific files into the complete output CSV (including all accounts)
 - `src/analyzer/` (TODO)

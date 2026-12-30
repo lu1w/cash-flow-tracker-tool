@@ -2,25 +2,48 @@ name: Python CI
 
 on:
   push:
-    branches: [ '**' ]
+    branches: ["**"]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Check out repository code
-      uses: actions/checkout@v4
+      - name: Check out repository code
+        uses: actions/checkout@v4
 
-    - name: Install uv
-      uses: astral-sh/setup-uv@v5
-      with:
-        enable-cache: true
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
 
-    - name: Install dependencies
-      run: uv sync --locked  # if pyproject.toml and uv.lock mismatch, exit with error
+      - name: Install dependencies
+        run: uv sync --locked # if pyproject.toml and uv.lock mismatch, exit with error
 
-    - name: Run tests
-      run: uv run pytest tests/
+      - name: Run tests
+        run: uv run pytest tests/
+
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Ruff
+        run: uv tool install ruff
+
+      - name: Run Ruff
+        run: uv run ruff check .
+
+  deploy:
+    needs: [lint, test]
+    steps:
+      - run: echo "Deploying..." # placeholder for now
