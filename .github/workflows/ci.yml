@@ -45,5 +45,6 @@ jobs:
 
   deploy:
     needs: [lint, test]
+    runs-on: ubuntu-latest # runs-on property is required for github jobs
     steps:
       - run: echo "Deploying..." # placeholder for now
