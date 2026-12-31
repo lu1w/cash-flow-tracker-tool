@@ -1,5 +1,4 @@
 
-from transformers import Wav2Vec2PhonemeCTCTokenizer
 import sys
 import pandas as pd
 from enum import Enum
@@ -15,8 +14,7 @@ from src.parse_strategy.parse_strategy_base import PreparseStrategyBase, ParseSt
 from src.utils.logger import logger, debug_log
 from src.enum.account import Account
 from src.enum.cashflow_direction import CashflowDirection
-from src.enum.category import Category, CategoryInflow, CategoryOutflow
-from src.enum.column import Column
+from src.enum.category import Category
 from src.enum.currency import Currency
 from src.config.config import FileConfig
 from src.models.input_model import WechatInputEntryModel
@@ -46,7 +44,7 @@ class WechatPreparseStrategy(PreparseStrategyBase[WechatInputEntryModel]):
     def parse_row(cls, row: pd.Series) -> pd.Series:
         # need to have date column for grouping into monthly file
         # date: pd.Timestamp = pd.to_datetime(row[WechatColumn.DATE_TIME.column_name])
-        # row[Column.DATE.value] = date
+        # row[TransactionEntryFieldAlias.DATE] = date
         return row
 
 
@@ -86,17 +84,11 @@ class WechatParseStrategy(ParseStrategyBase[WechatInputEntryModel]):
         )
 
         # Derive Standardized Category
-        def derive_category() -> CategoryInflow | CategoryOutflow:
-            match input_entry_model.cashflow_direction:
-                case WechatCashflowDirection.INFLOW.value:
-                    return CategoryInflow.UNKNOWN
-                case WechatCashflowDirection.OUTFLOW.value:
-                    if "滴滴出行" in input_entry_model.counterparty:
-                        return CategoryOutflow.TRANSPORTATION
-                    return CategoryOutflow.UNKNOWN
-                case _:
-                    # Using OUTFLOW.UNKNOWN as a safe typing fallback for unhandled directions
-                    return CategoryOutflow.UNKNOWN
+        def derive_category() -> Category:
+            if "滴滴出行" in input_entry_model.counterparty:
+                return Category.TRANSPORTATION
+            else:
+                return Category.UNKNOWN
 
         category = derive_category()
         return TransactionEntryModel(

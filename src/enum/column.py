@@ -10,7 +10,7 @@ from src.enum.cashflow_direction import CashflowDirection
 
 
 # NOTE: need to inherit from `StrEnum` so that Column.X can resolve to Column.X.value directly
-class Column(StrEnum):
+class ColumnDeprecated(StrEnum):
     """Output columns"""
     DATE = "Date"
 
@@ -23,7 +23,7 @@ class Column(StrEnum):
     CATEGORY_RAW = "Raw Category"  # Category from the report files without changes
 
     # deprecated fields
-    # TODO(PL29): remove resolver, and assert on the category under the categorizer column
+    # TODO(PL20): remove resolver, and assert on the category under the categorizer column
     CATEGORY_RESOLVER = "Category Resolver"  # deprecated
 
     # Monetary columns
@@ -48,15 +48,15 @@ class Column(StrEnum):
 
     @staticmethod
     def verify_columns_data_type(df: pd.DataFrame) -> None:
-        if not pd.api.types.is_datetime64_any_dtype(df[Column.DATE.value]):
-            raise TypeError(f"DATE should have datetime64 type, but has type {df[Column.DATE.value].dtype}")
+        if not pd.api.types.is_datetime64_any_dtype(df[ColumnDeprecated.DATE.value]):
+            raise TypeError(f"DATE should have datetime64 type, but has type {df[ColumnDeprecated.DATE.value].dtype}")
 
 
 if __name__ == "__main__":
     print()
-    assert Column.DATE.name == "DATE"
-    assert Column.ACCOUNT.value == "Account"
-    assert str(Column.ACCOUNT) == "Account"
-    assert Column.CATEGORY_RESOLVER == "Category Resolver"
+    assert ColumnDeprecated.DATE.name == "DATE"
+    assert ColumnDeprecated.ACCOUNT.value == "Account"
+    assert str(ColumnDeprecated.ACCOUNT) == "Account"
+    assert ColumnDeprecated.CATEGORY_RESOLVER == "Category Resolver"
 
-    print(Column._member_names_)
+    print(ColumnDeprecated._member_names_)

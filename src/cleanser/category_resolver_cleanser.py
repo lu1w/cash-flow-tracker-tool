@@ -7,8 +7,8 @@ import pandas as pd
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.config.config import FileConfig
-from src.enum.column import Column
 from src.enum.category_resolver import CategoryResolver
+from src.models.transaction_entry_model import TransactionEntryFieldAlias
 from src.utils.filename_util import map_file_path
 from src.utils.logger import logger
 
@@ -58,19 +58,23 @@ def _mark_manual_category_resolver(
 
     for idx, row in edited_df.iterrows():
         if (
-            row[Column.CATEGORY] != original_df.at[idx, Column.CATEGORY]
-            or row[Column.DESCRIPTION] != original_df.at[idx, Column.DESCRIPTION]
+            row[TransactionEntryFieldAlias.CATEGORY] != original_df.at[idx, TransactionEntryFieldAlias.CATEGORY]
+            or row[TransactionEntryFieldAlias.DESCRIPTION]
+            != original_df.at[idx, TransactionEntryFieldAlias.DESCRIPTION]
         ):
-            if ((row[Column.DATE], row[Column.AMOUNT_ABSOLUTE])
-                    != (original_df.at[idx, Column.DATE], original_df.at[idx, Column.AMOUNT_ABSOLUTE])):
+            if ((row[TransactionEntryFieldAlias.DATE], row[TransactionEntryFieldAlias.AMOUNT_ABSOLUTE])
+                    != (original_df.at[idx, TransactionEntryFieldAlias.DATE],
+                        original_df.at[idx, TransactionEntryFieldAlias.AMOUNT_ABSOLUTE])):
                 logger.error(
                     f"Row edited by human does not have the same keyed row in the original file at the same index {idx}.\n"
-                    + f"Edited row: date={row[Column.DATE]}, amount={row[Column.AMOUNT_ABSOLUTE]};\n"
-                    + f"original row: date={original_df.at[idx, Column.DATE]}, amount={original_df.at[idx, Column.AMOUNT_ABSOLUTE]}.")
+                    + f"Edited row: date={row[TransactionEntryFieldAlias.DATE]}, "
+                    + f"amount={row[TransactionEntryFieldAlias.AMOUNT_ABSOLUTE]};\n"
+                    + f"original row: date={original_df.at[idx, TransactionEntryFieldAlias.DATE]}, "
+                    + f"amount={original_df.at[idx, TransactionEntryFieldAlias.AMOUNT_ABSOLUTE]}.")
                 continue
 
-            edited_df.at[idx, Column.CATEGORY_RESOLVER] = CategoryResolver.MANUAL
-            edited_df.at[idx, Column.CATEGORY_CONFIDENCE] = int(MANUAL_CATEGORY_CONFIDENCE)
+            edited_df.at[idx, "Category Resolver"] = CategoryResolver.MANUAL
+            edited_df.at[idx, "Category Confidence"] = int(MANUAL_CATEGORY_CONFIDENCE)
             manual_resolver_count += 1
 
     logger.info(

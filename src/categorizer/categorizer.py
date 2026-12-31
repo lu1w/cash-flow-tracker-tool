@@ -8,7 +8,7 @@ from torch import Tensor
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.enum.account import Account, ALL_ACTIVE_ACCOUNTS
-from src.enum.category import CategoryInflow, CategoryOutflow
+from src.enum.category import Category
 from src.config.config import FileConfig, PipelineConfig
 from src.utils.filename_util import map_file_path
 from src.utils.logger import logger, debug_log
@@ -53,10 +53,10 @@ class Categorizer():
         reference_entries = [
             # NOTE: `Unknown` reference rows are intentionally kept for now. Since `Unknown` means manual input is needed,
             # and this information should be identified by the categorizer.
-            # If later it makes more sense to filter them out, drop entries whose category equals `CategoryInflow.UNKNOWN.value`
-            # or `CategoryOutflow.UNKNOWN.value` from this list comprehension before encoding. That shrinks the reference index:
-            # rows whose best match was an `Unknown` row may then match the next-best labeled row (or stay `Unknown` if it falls
-            # below the threshold). Rows whose best match is not `Unknown` are unaffected.
+            # If later it makes more sense to filter them out, drop entries whose category equals `Category.UNKNOWN.value`
+            # from this list comprehension before encoding.
+            # That shrinks the reference index - rows whose best match was an `Unknown` row may then match the next-best
+            # labeled row (or stay `Unknown` if it falls below the threshold). Rows whose best match is not `Unknown` are unaffected.
             entry
             for file in reference_files
             for entry in read_csv(file, CategoryReferenceEntryModel)
@@ -82,7 +82,7 @@ class Categorizer():
             return [
                 entry for entry in entries
                 if (not entry.category)
-                or (entry.category.lower() in (CategoryInflow.UNKNOWN, CategoryOutflow.UNKNOWN))
+                or (entry.category.lower() == Category.UNKNOWN)
             ]
 
         uncategorized_entries = get_uncategorized_entries(entries)

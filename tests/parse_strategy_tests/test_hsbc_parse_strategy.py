@@ -10,7 +10,7 @@ import pytest
 
 from src.enum.account import Account
 from src.enum.cashflow_direction import CashflowDirection
-from src.enum.category import CategoryInflow, CategoryOutflow
+from src.enum.category import Category
 from src.enum.currency import Currency
 from src.parse_strategy.hsbc_parse_strategy import HsbcParseStrategy
 
@@ -44,7 +44,7 @@ def test_parse_entry__should_parse_correct_field_values(data_file__hsbc_input_da
 
     rebate = HsbcParseStrategy.parse_entry(entries[0])
     assert rebate.date == datetime(2026, 3, 6)
-    assert rebate.category == CategoryInflow.CASH_REBATE.value
+    assert rebate.category == Category.CASH_REBATE.value
     assert rebate.category_by_rules == rebate.category
     assert not rebate.category_by_categorizer
     assert not rebate.category_by_human
@@ -60,7 +60,7 @@ def test_parse_entry__should_parse_correct_field_values(data_file__hsbc_input_da
     assert rebate.refunded is False
 
     purchase = HsbcParseStrategy.parse_entry(entries[1])
-    assert purchase.category == CategoryOutflow.UNKNOWN.value
+    assert purchase.category == Category.UNKNOWN.value
     assert purchase.category_by_rules == purchase.category
     assert not purchase.category_by_categorizer
     assert not purchase.category_by_human

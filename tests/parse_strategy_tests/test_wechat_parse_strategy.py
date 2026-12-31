@@ -4,9 +4,8 @@ To run the test in this file:
 """
 import pytest
 
-from typing import List, Dict, Any
+from typing import List
 from src.models.input_model import WechatInputEntryModel
-from src.models.transaction_entry_model import TransactionEntryModel
 from src.parse_strategy.wechat_parse_strategy import WechatParseStrategy
 from src.enum.account import Account
 

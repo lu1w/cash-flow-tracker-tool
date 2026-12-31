@@ -1,18 +1,15 @@
 
 import sys
-from enum import Enum
 from pathlib import Path
 
-from pandas import DataFrame, Series
-from typing import List, Dict, Callable, override, Any
+from typing import List, Dict, Callable, override
 
 
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
-from src.enum.column import Column
 from src.enum.currency import Currency
-from src.enum.category import Category, CategoryInflow, CategoryOutflow
+from src.enum.category import Category
 from src.enum.account import Account
 from src.enum.cashflow_direction import CashflowDirection
 from src.models.input_model import AlipayInputEntryModel
@@ -40,29 +37,28 @@ class AlipayParseStrategy(ParseStrategyBase[AlipayInputEntryModel]):
         "不计收支": CashflowDirection.UNKNOWN  # TODO(PL24): check why does this show up in the data
     }
 
-    ALIPAY_INFLOW_CATEGORY_MAPPING: Dict[str, Callable[[AlipayInputEntryModel], CategoryInflow]] = {
-        "退款": lambda _: CategoryInflow.REFUND,
-        "转账红包": lambda entry_model: CategoryInflow.TRANSACTION if entry_model.item_detail == "转账" else CategoryInflow.GIFT
-    }
-
-    ALIPAY_OUTFLOW_CATEGORY_MAPPING: Dict[str, Callable[[AlipayInputEntryModel], CategoryOutflow]] = {
-        "交通出行": lambda _: CategoryOutflow.TRANSPORTATION,
-        "日用百货": lambda _: CategoryOutflow.LIVING,
-        "家居家装": lambda _: CategoryOutflow.LIVING,
-        "生活服务": lambda _: CategoryOutflow.LIVING,
-        "餐饮美食": lambda _: CategoryOutflow.FOOD,
-        "酒店旅游": lambda _: CategoryOutflow.HOUSING,
-        "教育培训": lambda _: CategoryOutflow.PERSONAL_GROWTH,
-        "运动户外": lambda _: CategoryOutflow.FITNESS,
-        "服饰装扮": lambda _: CategoryOutflow.CLOTHING_AND_ACCESSORIES,
-        "美容美发": lambda _: CategoryOutflow.BEAUTY,
-        "数码电器": lambda _: CategoryOutflow.ELECTRONICS,
-        "充值缴费": lambda entry_model: CategoryOutflow.TELECOMMUNICATION if entry_model.counterparty == "中国移动" else CategoryOutflow.UNKNOWN,
-        "住房物业": lambda _: CategoryOutflow.UNKNOWN,
-        "医疗健康": lambda _: CategoryOutflow.UNKNOWN,
-        "文化休闲": lambda _: CategoryOutflow.UNKNOWN,
-        "商业服务": lambda _: CategoryOutflow.UNKNOWN,
-        "其他": lambda _: CategoryOutflow.UNKNOWN,
+    ALIPAY_CATEGORY_MAPPING: Dict[str, Callable[[AlipayInputEntryModel], Category]] = {
+        # Inflow
+        "退款": lambda _: Category.REFUND,
+        "转账红包": lambda entry_model: Category.TRANSFER if entry_model.item_detail == "转账" else Category.GIFT,
+        # Outflow
+        "交通出行": lambda _: Category.TRANSPORTATION,
+        "日用百货": lambda _: Category.LIVING,
+        "家居家装": lambda _: Category.LIVING,
+        "生活服务": lambda _: Category.LIVING,
+        "餐饮美食": lambda _: Category.FOOD,
+        "酒店旅游": lambda _: Category.HOUSING,
+        "教育培训": lambda _: Category.PERSONAL_GROWTH,
+        "运动户外": lambda _: Category.FITNESS,
+        "服饰装扮": lambda _: Category.CLOTHING_AND_ACCESSORIES,
+        "美容美发": lambda _: Category.BEAUTY,
+        "数码电器": lambda _: Category.ELECTRONICS,
+        "充值缴费": lambda entry_model: Category.TELECOMMUNICATION if entry_model.counterparty == "中国移动" else Category.UNKNOWN,
+        "住房物业": lambda _: Category.UNKNOWN,
+        "医疗健康": lambda _: Category.UNKNOWN,
+        "文化休闲": lambda _: Category.UNKNOWN,
+        "商业服务": lambda _: Category.UNKNOWN,
+        "其他": lambda _: Category.UNKNOWN,
     }
 
     @override
@@ -87,26 +83,16 @@ class AlipayParseStrategy(ParseStrategyBase[AlipayInputEntryModel]):
         raw_amount = input_entry_model.amount
         cashflow_direction = AlipayParseStrategy.ALIPAY_CASHFLOW_DIRECTION[input_entry_model.cashflow_direction]
 
-        def derive_category() -> CategoryInflow | CategoryOutflow:
+        def derive_category() -> Category:
             category: str = input_entry_model.category
 
-            def derive_to_unknown(entry_model, default_category: CategoryInflow | CategoryOutflow):
-                logger.warning(f"Unknown Alipay category: \n{entry_model}")
-                return default_category
+            if cashflow_direction == CashflowDirection.UNKNOWN:
+                return Category.UNKNOWN
 
-            match cashflow_direction:
-                case CashflowDirection.INFLOW:
-                    return (cls.ALIPAY_INFLOW_CATEGORY_MAPPING.get(
-                        category,
-                        lambda row: derive_to_unknown(row, CategoryInflow.UNKNOWN)
-                    )(input_entry_model))
-                case CashflowDirection.OUTFLOW:
-                    return (cls.ALIPAY_OUTFLOW_CATEGORY_MAPPING.get(
-                        category,
-                        lambda row: derive_to_unknown(row, CategoryOutflow.UNKNOWN)
-                    )(input_entry_model))
-                case _:
-                    return CategoryOutflow.UNKNOWN  # TODO(PL9): have a generic unknown category
+            return cls.ALIPAY_CATEGORY_MAPPING.get(
+                category,
+                lambda row: logger.warning(f"Unknown Alipay category: \n{row}") or Category.UNKNOWN
+            )(input_entry_model)
 
         category = derive_category()
         return TransactionEntryModel(

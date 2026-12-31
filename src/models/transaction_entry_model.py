@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.enum.account import Account
 from src.enum.cashflow_direction import CashflowDirection
-from src.enum.category import Category, CategoryOutflow, CategoryInflow
+from src.enum.category import Category
 from src.enum.currency import Currency
 
 
@@ -48,20 +48,20 @@ class TransactionEntryModel(BaseModel):
     date: Annotated[datetime, Field(alias=TransactionEntryFieldAlias.DATE)]
 
     # Category columns
-    category: Annotated[CategoryInflow | CategoryOutflow, Field(alias=TransactionEntryFieldAlias.CATEGORY)]
+    category: Annotated[Category, Field(alias=TransactionEntryFieldAlias.CATEGORY)]
     category_by_rules: Annotated[
-        CategoryInflow | CategoryOutflow | None,
+        Category | None,
         Field(alias=TransactionEntryFieldAlias.CATEGORY_BY_RULES)
     ] = None
     category_by_categorizer: Annotated[
-        CategoryInflow | CategoryOutflow | None,
+        Category | None,
         Field(alias=TransactionEntryFieldAlias.CATEGORY_BY_CATEGORIZER)
     ] = None
     categorizer_confidence: Annotated[
         float, Field(alias=TransactionEntryFieldAlias.CATEGORIZER_CONFIDENCE)
     ] = 0
     category_by_human: Annotated[
-        CategoryInflow | CategoryOutflow | None,
+        Category | None,
         Field(alias=TransactionEntryFieldAlias.CATEGORY_BY_HUMAN)
     ] = None
     category_raw: Annotated[str, Field(alias=TransactionEntryFieldAlias.CATEGORY_RAW)]

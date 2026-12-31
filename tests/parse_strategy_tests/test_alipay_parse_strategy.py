@@ -6,7 +6,6 @@ import pytest
 
 from typing import List, Dict, Any
 from src.models.input_model import AlipayInputEntryModel
-from src.models.transaction_entry_model import TransactionEntryModel
 from src.parse_strategy.alipay_parse_strategy import AlipayParseStrategy
 from src.enum.account import Account
 

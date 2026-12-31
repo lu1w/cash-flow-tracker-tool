@@ -5,7 +5,6 @@ import traceback
 from abc import ABC, abstractmethod
 from pathlib import Path
 import pandas as pd
-from pandas import DataFrame, Series
 from typing import Dict, List, Any, TypeVar, Generic
 
 # Support import from project root
@@ -13,7 +12,6 @@ project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
 from src.config.config import FileConfig
 from src.enum.account import Account
-from src.enum.column import Column
 from src.enum.currency import Currency
 from src.models.input_model import AlipayInputEntryModel, WechatInputEntryModel, HsbcInputEntryModel
 from src.models.transaction_entry_model import TransactionEntryModel
@@ -106,7 +104,7 @@ class ParseStrategyBase(PreparseStrategyBase[InputEntryModelT], Generic[InputEnt
 
     @override
     @classmethod
-    def get_output_file_path(cls, filename: str) -> Path:  # TODO(this): update to get_output_file_path
+    def get_output_file_path(cls, filename: str) -> Path:
         standardized_dir_path = Path(f"{FileConfig.STANDARDIZED_DATA_DIR}/{cls.account.dir_name}")
         return standardized_dir_path / filename
 

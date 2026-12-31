@@ -18,15 +18,15 @@ Active accounts: `ALL_ACTIVE_ACCOUNTS` in `src/enum/account.py` (Alipay, WeChat,
 
 ## Layout
 
-| Path | Role |
-| --- | --- |
-| `src/parse_strategy/` | One strategy class per platform. New platforms subclass the base and implement `load_data` / `parse_entry`. |
-| `src/parse_strategy/*_v1.py` | Older parsers. Prefer the non-`_v1` modules. Do not extend v1 unless the task is explicitly about them. |
-| `src/models/` | Pydantic input models and `TransactionEntryModel`. New row fields belong on the model, with a `Column` alias. |
-| `src/enum/` | `Column`, `Account`, `Category` / `CategoryInflow` / `CategoryOutflow`, `Currency`, `CashflowDirection`. |
-| `src/cleanser/` | Marks human-edited categories as `category_resolver = manual`. (This will be updated soon) |
-| `src/config/config.py` | Env-backed paths and parser month filter. Loaded via `python-dotenv`. |
-| `tests/` | Pytest. `conftest.py` loads `.env.test` before any production import. |
+| Path                         | Role                                                                                                                                                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/parse_strategy/`        | One strategy class per platform. New platforms subclass the base and implement `load_data` / `parse_entry`.                                                       |
+| `src/parse_strategy/*_v1.py` | Older parsers. Prefer the non-`_v1` modules. Do not extend v1 unless the task is explicitly about them.                                                           |
+| `src/models/`                | Pydantic input models and `TransactionEntryModel` (field aliases in `TransactionEntryFieldAlias`). New row fields belong on the model with an alias in that enum. |
+| `src/enum/`                  | `Account`, `Category`, `Currency`, `CashflowDirection`.                                                                                                           |
+| `src/cleanser/`              | Marks human-edited categories as `category_resolver = manual`. (This will be updated soon)                                                                        |
+| `src/config/config.py`       | Env-backed paths and parser month filter. Loaded via `python-dotenv`.                                                                                             |
+| `tests/`                     | Pytest. `conftest.py` loads `.env.test` before any production import.                                                                                             |
 
 Directory names for data come from `FileConfig` and can be overridden with env vars. Defaults live under `.data/`.
 
@@ -40,11 +40,11 @@ Directory names for data come from `FileConfig` and can be overridden with env v
 
 ## Models and columns
 
-`Column` is a `StrEnum`, so `Column.ACCOUNT == "Account"` and `.value` is unnecessary. CSV headers match those strings.
+`TransactionEntryFieldAlias` is a `StrEnum`, so `TransactionEntryFieldAlias.ACCOUNT == "Account"` and `.value` is unnecessary. CSV headers match those strings.
 
-`TransactionEntryModel` field aliases match `Column` values. Construct with field names or aliases (`validate_by_name=True`). `model_dump(by_alias=True)` is what gets written to CSV. Empty strings are dropped before validation so defaults apply.
+`TransactionEntryModel` field aliases come from `TransactionEntryFieldAlias` in `src/models/transaction_entry_model.py`. Construct with field names or aliases (`validate_by_name=True`). `model_dump(by_alias=True)` is what gets written to CSV. Empty strings are dropped before validation so defaults apply.
 
-`CategoryInflow` and `CategoryOutflow` are separate enums. The same label can exist on both sides (`TRANSACTION`, `GIFT`). Do not collapse them unless the task is the category-enum redesign. Display text is the title-cased member name (`TAX` → `Tax`).
+`Category` is a single `StrEnum` combining inflow and outflow categories (members are commented as inflow-only, outflow-only, or both). Its `.value` property returns the display text used in CSVs (title-cased member name with `_AND_` rendered as `&`, e.g. `TAX` → `Tax`, `CLOTHING_AND_ACCESSORIES` → `Clothing & Accessories`). Do not reintroduce separate inflow/outflow category enums.
 
 Embedding categorizer uses `Qwen/Qwen3-Embedding-0.6B` and `EMBEDDING_THRESHOLD = 0.50`. Reference CSVs need `Description` and `Category`.
 

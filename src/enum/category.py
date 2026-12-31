@@ -2,14 +2,58 @@ from enum import Enum, StrEnum, auto
 
 
 class Category(StrEnum):
+    UNKNOWN = auto()
+
+    # Both inflow and outflow
+    TRANSFER = auto()  # moving money from one account to another, including exchanging currency
+    GIFT = auto()
+
+    # Inflow only
+    SALARY = auto()
+    INTEREST = auto()
+    CASH_REBATE = auto()
+    PART_TIME = auto()
+    REFUND = auto()  # there should be human intervene to revert the original expenditure, or handle it automatically in TODO(PAB2)?
+
+    # Outflow only
+    TAX = auto()
+    BILL = auto()
+    GOVERNMENT_SERVICE = auto()
+
+    HOUSING = auto()
+    TRANSPORTATION = auto()
+    TELECOMMUNICATION = auto()
+    DELIVERY = auto()
+
+    LIVING = auto()
+    FOOD = auto()
+    ELECTRONICS = auto()
+
+    PERSONAL_GROWTH = auto()
+    CAREER = auto()
+    HEALTH = auto()
+    FITNESS = auto()
+
+    HOBBIES = auto()
+    STATIONERY = auto()
+    CLOTHING_AND_ACCESSORIES = auto()
+    BEAUTY = auto()
+    ENTERTAINMENT = auto()
+
+    @property
+    def value(self):  # NOTE: pydantic model matches enum by value by default, thus using the value property as the string in CSV
+        name = self._name_.replace('_AND_', '_&_')
+        return ' '.join(name.title().split('_'))
+
+
+class CategoryDeprecated(StrEnum):
     @property
     def value(self):  # NOTE: pydantic model matches enum by value by default, thus using the .value as the reference
         name = self._name_.replace('_AND_', '_&_')
         return ' '.join(name.title().split('_'))
-    pass
 
 
-class CategoryInflow(Category):
+class CategoryInflowDeprecated(CategoryDeprecated):
     UNKNOWN = auto()
     TRANSACTION = auto()
     SALARY = auto()
@@ -20,7 +64,7 @@ class CategoryInflow(Category):
     REFUND = auto()  # means there should be human intervene to revert the original expenditure
 
 
-class CategoryOutflow(Category):
+class CategoryOutflowDeprecated(CategoryDeprecated):
     UNKNOWN = auto()
 
     TRANSACTION = auto()
