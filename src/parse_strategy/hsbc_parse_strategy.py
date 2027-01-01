@@ -2,8 +2,7 @@ import sys
 from datetime import datetime, time
 from decimal import Decimal
 from pathlib import Path
-from typing import List, override
-
+from typing import override
 
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
@@ -31,7 +30,7 @@ class HsbcParseStrategy(ParseStrategyBase[HsbcInputEntryModel]):
 
     @override
     @classmethod
-    def load_data(cls, file_path: Path) -> List[HsbcInputEntryModel]:
+    def load_data(cls, file_path: Path) -> list[HsbcInputEntryModel]:
         data_rows = cls._load_csv(file_path, cls.encoding)
         return [HsbcInputEntryModel.model_validate(row) for row in data_rows]
 

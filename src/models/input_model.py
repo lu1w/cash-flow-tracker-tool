@@ -1,13 +1,14 @@
-from pathlib import Path
-from pydantic import BeforeValidator
-from typing import Annotated, Set, Any
-from datetime import datetime, date
+from datetime import date, datetime
 from decimal import Decimal
-from pydantic import BaseModel, Field, field_validator
+from pathlib import Path
+from typing import Annotated, Any
+
+from pydantic import BaseModel, BeforeValidator, Field, field_validator
 
 if __name__ == "__main__":
     # Support import from project root
     import sys
+
     project_root = str(Path(__file__).parent.parent.parent)
     sys.path.append(project_root)
 
@@ -95,7 +96,7 @@ class WechatInputEntryModel(InputEntryBaseModel):
     #     "populate_by_name": True  # Allows initialization by field name or alias
     # }
 
-    @field_validator('transaction_number', "vendor_order_number", mode='before')
+    @field_validator("transaction_number", "vendor_order_number", mode="before")
     @classmethod
     def convert_int_to_str(cls, v):
         if not isinstance(v, str):

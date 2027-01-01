@@ -1,27 +1,27 @@
 import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Final, Iterable
+from typing import Final
+
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from torch import Tensor
 
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
-from src.enum.account import Account, ALL_ACTIVE_ACCOUNTS
-from src.enum.category import Category
 from src.config.config import FileConfig, PipelineConfig
-from src.utils.filename_util import map_file_path
-from src.utils.logger import logger, debug_log
-from src.utils.file_io_util import read_csv, write_csv
+from src.enum.account import ALL_ACTIVE_ACCOUNTS, Account
+from src.enum.category import Category
 from src.models.category_reference_entry_model import CategoryReferenceEntryModel
 from src.models.transaction_entry_model import TransactionEntryModel
-from src.utils.filename_util import get_year_month_key_from_file, is_file_ignored
-
+from src.utils.file_io_util import read_csv, write_csv
+from src.utils.filename_util import get_year_month_key_from_file, is_file_ignored, map_file_path
+from src.utils.logger import debug_log, logger
 
 EMBEDDING_THRESHOLD: Final = 0.50
 
 
-class Categorizer():
+class Categorizer:
     # Qwen model has 4B and 8B versions, but 0.6B is faster and uses less memory
     def __init__(self, sentence_transformer_model_name: str = "Qwen/Qwen3-Embedding-0.6B"):
         # Recommended on Hugging Face https://huggingface.co/Qwen/Qwen3-Embedding-8B:
@@ -79,11 +79,7 @@ class Categorizer():
         logger.info("Resolve category based on cosine similarties...")
 
         def get_uncategorized_entries(entries):
-            return [
-                entry for entry in entries
-                if (not entry.category)
-                or (entry.category.lower() == Category.UNKNOWN)
-            ]
+            return [entry for entry in entries if (not entry.category) or (entry.category.lower() == Category.UNKNOWN)]
 
         uncategorized_entries = get_uncategorized_entries(entries)
 
@@ -120,20 +116,21 @@ class Categorizer():
         total = len(entries)
         # logger.info(f"Categorized before embedding: {total - uncategorized_mask.sum()}/{total}\n" +
         # f"Categorized after embeddings: {(~get_uncategorized_mask(df)).sum()}/{total}")
-        logger.info(f"Categorized during embedding: {total - len(uncategorized_entries)}/{total}\n" +
-                    f"{len(get_uncategorized_entries(entries))}/{total}")
+        logger.info(
+            f"Categorized during embedding: {total - len(uncategorized_entries)}/{total}\n"
+            + f"{len(get_uncategorized_entries(entries))}/{total}"
+        )
 
         return entries  # maybe don't need to return, since we're mutating it
 
     def _map_standardized_to_categorized_file_path(self, standardized_file: Path) -> Path:
         categorized_file = map_file_path(
-            standardized_file,
-            FileConfig.STANDARDIZED_DATA_DIR,
-            FileConfig.CATEGORIZED_DATA_DIR)
+            standardized_file, FileConfig.STANDARDIZED_DATA_DIR, FileConfig.CATEGORIZED_DATA_DIR
+        )
         return categorized_file
 
     def _categorize_file(
-            self, file_path: Path | str, ref_entries: list[CategoryReferenceEntryModel], ref_embeddings: np.ndarray
+        self, file_path: Path | str, ref_entries: list[CategoryReferenceEntryModel], ref_embeddings: np.ndarray
     ) -> list[TransactionEntryModel]:
         """
         Reads reference data, and matches the description of uncategorized entries to the
@@ -166,22 +163,24 @@ class Categorizer():
 
             if reference is None:
                 logger.warning(
-                    f"No reference for account {account}, skipping categorization, simply copy files to categorized directory.")
+                    f"No reference for account {account}, skipping categorization, simply copy files to categorized directory."
+                )
 
             # TODO(CG3): save the reference embeddings to a file so that we don't have to re-encode every time
 
             standardized_dir = Path(standardized_file_dir) / account.dir_name
             standardized_file_paths = standardized_dir.rglob("*.csv")
             for standardized_file_path in standardized_file_paths:
-                if is_file_ignored(standardized_file_path) or not PipelineConfig.is_allowed_year_month(
-                        get_year_month_key_from_file(standardized_file_path)):
+                # Skip files based on configurations
+                file_year_month = get_year_month_key_from_file(standardized_file_path)
+                if is_file_ignored(standardized_file_path) or not PipelineConfig.is_allowed_year_month(file_year_month):
                     continue
 
                 # Generate the data for categorized-file; if no category reference found,
                 # simply copy the standardized-file
                 if reference:
                     reference_entries, reference_embeddings = reference
-                    entries = (self._categorize_file(standardized_file_path, reference_entries, reference_embeddings))
+                    entries = self._categorize_file(standardized_file_path, reference_entries, reference_embeddings)
                 else:
                     # df = pd.read_csv(standardized_file_path, keep_default_na=False)
                     entries = read_csv(standardized_file_path, TransactionEntryModel)

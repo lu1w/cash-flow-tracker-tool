@@ -73,7 +73,24 @@ extraPaths = ["."]
 [tool.mypy]
 mypy_path = "."
 
+[tool.ruff]
+line-length = 120
+exclude = [".venv", ".git", "__pycache__"]
+
+[tool.ruff.lint]
+ignore = [
+    "FLY002", # Consider f-string instead of string joins
+    "F401", # Unused import
+    "RUF012", # Mutable default value for class attribute
+]
+
+[tool.ruff.format]
+quote-style = "double"
+
+
 [dependency-groups]
 dev = [
     "pandas-stubs>=3.1.0.261029",
+    "pre-commit>=4.7.0",
+    "ruff>=0.17.8",
 ]

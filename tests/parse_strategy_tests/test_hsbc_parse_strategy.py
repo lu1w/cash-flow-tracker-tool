@@ -2,6 +2,7 @@
 To run the test in this file:
     pytest tests/parse_strategy_tests/test_hsbc_parse_strategy.py
 """
+
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -19,11 +20,13 @@ from src.parse_strategy.hsbc_parse_strategy import HsbcParseStrategy
 def data_file__hsbc_input_data(tmp_path: Path) -> Path:
     file_path = tmp_path / "hsbc_input_data.csv"
     file_path.write_text(
-        "\n".join([
-            "Date,Description,Billing amount,Billing currency,Balance,Balance currency",
-            '06/03/2026,CREDIT AS ADVISED,"1,200.00",HKD,"10,000.50",HKD',
-            '06/03/2026,SOME MERCHANT,"-45.60",HKD,"9,954.90",HKD',
-        ]),
+        "\n".join(
+            [
+                "Date,Description,Billing amount,Billing currency,Balance,Balance currency",
+                '06/03/2026,CREDIT AS ADVISED,"1,200.00",HKD,"10,000.50",HKD',
+                '06/03/2026,SOME MERCHANT,"-45.60",HKD,"9,954.90",HKD',
+            ]
+        ),
         encoding="utf-8",
     )
     return file_path

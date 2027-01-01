@@ -4,6 +4,7 @@ To run this test:
 
 The test is asserting on the settings in `.env.test` file.
 """
+
 from pathlib import Path
 
 from src.config.config import FileConfig, OpenRouterConfig

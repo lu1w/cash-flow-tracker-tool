@@ -1,0 +1,18 @@
+repos:
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    # Use the latest stable version of uv
+    rev: 0.14.0 # latest as of 2027 Jan 1
+    hooks:
+      - id: uv-lock
+        # Optional: If you want to strictly check without modifying, use args: [--check]
+        # But for pre-commit, auto-updating is usually preferred so the commit succeeds.
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8 # latest as of 2027 Jan 1
+    hooks:
+      # Linter: Report errors but do NOT fix
+      - id: ruff-check
+
+      # Formatter: Check if formatted, but do NOT write changes
+      - id: ruff-format
+        args: [--check]

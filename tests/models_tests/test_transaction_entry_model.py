@@ -2,7 +2,9 @@
 To run the test in this file:
     pytest tests/models_tests/test_transaction_entry_model.py
 """
+
 import csv
+
 import pytest
 
 from src.models.transaction_entry_model import TransactionEntryModel

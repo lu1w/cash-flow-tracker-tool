@@ -1,24 +1,24 @@
-
 import sys
-import pandas as pd
-from enum import Enum
 from decimal import Decimal
+from enum import Enum
 from pathlib import Path
-from typing import List, Dict, override
+from typing import override
+
+import pandas as pd
 from pydantic import TypeAdapter
 
 # Support import from project root
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
-from src.parse_strategy.parse_strategy_base import PreparseStrategyBase, ParseStrategyBase
-from src.utils.logger import logger, debug_log
+from src.config.config import FileConfig
 from src.enum.account import Account
 from src.enum.cashflow_direction import CashflowDirection
 from src.enum.category import Category
 from src.enum.currency import Currency
-from src.config.config import FileConfig
 from src.models.input_model import WechatInputEntryModel
 from src.models.transaction_entry_model import TransactionEntryModel
+from src.parse_strategy.parse_strategy_base import ParseStrategyBase, PreparseStrategyBase
+from src.utils.logger import debug_log, logger
 
 
 class WechatPreparseStrategy(PreparseStrategyBase[WechatInputEntryModel]):
@@ -34,7 +34,7 @@ class WechatPreparseStrategy(PreparseStrategyBase[WechatInputEntryModel]):
 
     @override
     @classmethod
-    def load_data(cls, file_path: Path) -> List[WechatInputEntryModel]:
+    def load_data(cls, file_path: Path) -> list[WechatInputEntryModel]:
         df: pd.DataFrame = pd.read_excel(file_path, skiprows=cls.num_skip_rows)
         rows = df.to_dict(orient="records")
         entry_models = TypeAdapter(list[WechatInputEntryModel]).validate_python(rows)
@@ -62,14 +62,14 @@ class WechatParseStrategy(ParseStrategyBase[WechatInputEntryModel]):
     refund_category_keyword = "退款"
     # ignored_columns = WechatInputEntryModel.get_ignored_columns()
 
-    WECHAT_CASHFLOW_DIRECTION_MAPPING: Dict[str, CashflowDirection] = {
+    WECHAT_CASHFLOW_DIRECTION_MAPPING: dict[str, CashflowDirection] = {
         WechatCashflowDirection.INFLOW.value: CashflowDirection.INFLOW,
         WechatCashflowDirection.OUTFLOW.value: CashflowDirection.OUTFLOW,
     }
 
     @override
     @classmethod
-    def load_data(cls, file_path: Path) -> List[WechatInputEntryModel]:
+    def load_data(cls, file_path: Path) -> list[WechatInputEntryModel]:
         data_rows = cls._load_csv(file_path, cls.encoding)
         entry_models = [WechatInputEntryModel.model_validate(row) for row in data_rows]
         return entry_models
@@ -78,10 +78,9 @@ class WechatParseStrategy(ParseStrategyBase[WechatInputEntryModel]):
     @classmethod
     def parse_entry(cls, input_entry_model: WechatInputEntryModel) -> TransactionEntryModel:
         # Cashflow Direction
-        cashflow_direction = (
-            cls.WECHAT_CASHFLOW_DIRECTION_MAPPING.get(input_entry_model.cashflow_direction)
-            or CashflowDirection.get_unknown(input_entry_model)
-        )
+        cashflow_direction = cls.WECHAT_CASHFLOW_DIRECTION_MAPPING.get(
+            input_entry_model.cashflow_direction
+        ) or CashflowDirection.get_unknown(input_entry_model)
 
         # Derive Standardized Category
         def derive_category() -> Category:
@@ -105,6 +104,6 @@ class WechatParseStrategy(ParseStrategyBase[WechatInputEntryModel]):
             transaction_status=input_entry_model.transaction_status,
             description=input_entry_model.item_detail,
             remark=input_entry_model.remark or "",
-            is_aggregated=None,   # TODO(PAB1): Handle item-splitting / aggregation checks
-            refunded=False
+            is_aggregated=None,  # TODO(PAB1): Handle item-splitting / aggregation checks
+            refunded=False,
         )

@@ -1,4 +1,5 @@
 from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.enum.category import Category
@@ -14,6 +15,7 @@ class CategoryReferenceEntryModel(BaseModel):
     `use_enum_values` keeps `category` as its display string, matching how
     `TransactionEntryModel` stores validated enum fields.
     """
+
     model_config = ConfigDict(use_enum_values=True, validate_by_name=True)
 
     description: Annotated[str, Field(alias=TransactionEntryFieldAlias.DESCRIPTION)]

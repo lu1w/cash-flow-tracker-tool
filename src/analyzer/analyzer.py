@@ -1,8 +1,8 @@
 import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import pandas as pd
-from typing import Dict, Tuple
-from pathlib import Path
 
 project_root = str(Path(__file__).parent.parent.parent)
 sys.path.append(project_root)
@@ -24,8 +24,13 @@ def _get_amount_by_categories(file_path: Path) -> tuple[dict[str, float], dict[s
 
     def get_amounts_by_category(direction: CashflowDirection) -> dict[str, float]:
         direction_df = df[df[TransactionEntryFieldAlias.CASHFLOW_DIRECTION] == direction.value]
-        return direction_df.groupby(TransactionEntryFieldAlias.CATEGORY)[  # type: ignore[return-value] # TODO(PA4): remove this ignore after switching to ruff
-            TransactionEntryFieldAlias.AMOUNT_ABSOLUTE].sum().to_dict()
+        return (
+            direction_df.groupby(TransactionEntryFieldAlias.CATEGORY)[  # type: ignore[return-value] # TODO(PA4): remove this ignore after switching to ruff
+                TransactionEntryFieldAlias.AMOUNT_ABSOLUTE
+            ]
+            .sum()
+            .to_dict()
+        )
 
     outflows = get_amounts_by_category(CashflowDirection.OUTFLOW)
     inflows = get_amounts_by_category(CashflowDirection.INFLOW)
@@ -37,14 +42,12 @@ def _get_amount_by_categories(file_path: Path) -> tuple[dict[str, float], dict[s
 
 
 CATEGORY_COLOURS = {
-    category.value: THEME_COLOURS[i % len(THEME_COLOURS)]
-    for i, category in enumerate(Category)
+    category.value: THEME_COLOURS[i % len(THEME_COLOURS)] for i, category in enumerate(Category)
 }  # TODO(AN3): category color tidy up
 
 
 def _show_pie_chart_on_amount_by_categories(
-        amount_by_outflow_categories: Dict[str, float],
-        amount_by_inflow_categories: Dict[str, float]
+    amount_by_outflow_categories: dict[str, float], amount_by_inflow_categories: dict[str, float]
 ):
     amounts_outflows = amount_by_outflow_categories.values()
     categories_outflows = amount_by_outflow_categories.keys()
@@ -59,11 +62,12 @@ def _show_pie_chart_on_amount_by_categories(
         def autopct(pct):
             total = sum(values)
             val = round(pct * total / 100.0, 2)
-            return f'{pct:.1f}%\n({val})'
+            return f"{pct:.1f}%\n({val})"
+
         return autopct
 
     axs[0].set_title("Outflows")
-    wedges, texts, autotexts = axs[0].pie(
+    wedges, _texts, _autotexts = axs[0].pie(
         amounts_outflows,
         # labels=categories_outflows,
         # labeldistance=1.35,   # Pushes text labels further out
@@ -71,19 +75,19 @@ def _show_pie_chart_on_amount_by_categories(
         colors=[CATEGORY_COLOURS.get(category) for category in categories_outflows],
         autopct=make_autopct_with_value_and_percentage(amounts_outflows),
         # Formats and displays percentages automatically
-        pctdistance=1.15,       # Push percentage out to avoid overlap
-        startangle=90           # Rotates the start of the chart by 90 degrees
+        pctdistance=1.15,  # Push percentage out to avoid overlap
+        startangle=90,  # Rotates the start of the chart by 90 degrees
     )
     axs[0].legend(
         wedges,
         categories_outflows,
         title="Categories",
         loc="center left",
-        bbox_to_anchor=(0.95, 0, 0.5, 1)  # location of the legend box on the figure
+        bbox_to_anchor=(0.95, 0, 0.5, 1),  # location of the legend box on the figure
     )
 
     axs[1].set_title("Inflows")
-    wedges, texts, autotexts = axs[1].pie(
+    wedges, _texts, _autotexts = axs[1].pie(
         amounts_inflows,
         # labels=categories_inflows,
         # labeldistance=1.35,   # Pushes text labels further out
@@ -91,25 +95,19 @@ def _show_pie_chart_on_amount_by_categories(
         radius=0.9,
         autopct=make_autopct_with_value_and_percentage(amounts_inflows),
         # Formats and displays percentages automatically
-        pctdistance=1.15,       # Push percentage out to avoid overlap
-        startangle=90           # Rotates the start of the chart by 90 degrees
+        pctdistance=1.15,  # Push percentage out to avoid overlap
+        startangle=90,  # Rotates the start of the chart by 90 degrees
     )
-    axs[1].legend(
-        wedges,
-        categories_inflows,
-        title="Categories",
-        loc="center left",
-        bbox_to_anchor=(0.95, 0, 0.5, 1)
-    )
+    axs[1].legend(wedges, categories_inflows, title="Categories", loc="center left", bbox_to_anchor=(0.95, 0, 0.5, 1))
 
     # Fine-tune spaces manually
     plt.subplots_adjust(
-        left=0.10,      # Left-edge to the left-border of the leftmost plot
-        right=0.70,     # Left-edge to the right-border of the rightmost plot
-        bottom=0.05,    # Bottom-edge to the bottom-border of the bottommost plot
-        top=0.85,       # Bottom-edge to the top-border of the upmost plot
-        wspace=0.10,    # Width padding between subplots (fraction of axes width)
-        hspace=0.10     # Height padding between subplots (fraction of axes height)
+        left=0.10,  # Left-edge to the left-border of the leftmost plot
+        right=0.70,  # Left-edge to the right-border of the rightmost plot
+        bottom=0.05,  # Bottom-edge to the bottom-border of the bottommost plot
+        top=0.85,  # Bottom-edge to the top-border of the upmost plot
+        wspace=0.10,  # Width padding between subplots (fraction of axes width)
+        hspace=0.10,  # Height padding between subplots (fraction of axes height)
     )
 
     # TODO(AN5): Maybe save the graph to avoid generating the same graph again (since historical data won't change)?
@@ -141,13 +139,13 @@ def get_pie_chart_on_amount_by_categories_by_year(year: str):
 
         # Aggregate fow outflow
         for category, amount in amount_by_outflow_categories.items():
-            yearly_amount_by_outflow_categories[category] = \
+            yearly_amount_by_outflow_categories[category] = (
                 yearly_amount_by_outflow_categories.get(category, 0) + amount
+            )
 
         # Aggregate for inflow
         for category, amount in amount_by_inflow_categories.items():
-            yearly_amount_by_inflow_categories[category] = \
-                yearly_amount_by_inflow_categories.get(category, 0) + amount
+            yearly_amount_by_inflow_categories[category] = yearly_amount_by_inflow_categories.get(category, 0) + amount
 
     _show_pie_chart_on_amount_by_categories(yearly_amount_by_outflow_categories, yearly_amount_by_inflow_categories)
 

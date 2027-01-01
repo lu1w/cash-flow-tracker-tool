@@ -7,11 +7,12 @@ Built-in Fixtures:
 - The monkeypatch fixture helps you to safely set/delete an attribute, dictionary item or
 environment variable, or to modify sys.path for importing.
 """
+
 import os
-import pytest
 from pathlib import Path
+
+import pytest
 from dotenv import load_dotenv
-from typing import List, Dict, Any
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
@@ -27,15 +28,14 @@ from src.enum.account import Account
 from src.models.input_model import AlipayInputEntryModel
 from src.parse_strategy.alipay_parse_strategy import AlipayParseStrategy
 
-
 pytest_plugins = []
-'''
+"""
 e.g.
 pytest_plugins = [
     "fixtures.standardized.standardized_data_fixtures",
     "fixtures.output.output_data_fixtures",
 ]
-'''
+"""
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ def project_root() -> Path:
 # Data File Fixtures - Helper
 
 
-def _load_alipay_input_data_models(file_path: Path) -> List[AlipayInputEntryModel]:
+def _load_alipay_input_data_models(file_path: Path) -> list[AlipayInputEntryModel]:
     return AlipayParseStrategy.load_data(file_path)
 
 
@@ -56,6 +56,7 @@ def test_account() -> Account:
 
 
 # Data File Fixtures - Input
+
 
 @pytest.fixture(scope="session")
 def data_file__alipay_input_data() -> Path:
@@ -68,7 +69,7 @@ def data_file__wechat_input_data() -> Path:
 
 
 @pytest.fixture(scope="session")
-def data_models__alipay_input_data(data_file__alipay_input_data) -> List[AlipayInputEntryModel]:
+def data_models__alipay_input_data(data_file__alipay_input_data) -> list[AlipayInputEntryModel]:
     return _load_alipay_input_data_models(data_file__alipay_input_data)
 
 
@@ -81,6 +82,7 @@ def data_file__standardized_data_no_category_csv(test_account) -> Path:
 
 
 # Data File Fixtures - Output
+
 
 @pytest.fixture(scope="session")
 def data_file__monthly_output_data_csv() -> Path:
