@@ -91,5 +91,6 @@ quote-style = "double"
 [dependency-groups]
 dev = [
     "pandas-stubs>=3.1.0.261029",
+    "pre-commit>=4.7.0",
     "ruff>=0.17.8",
 ]
